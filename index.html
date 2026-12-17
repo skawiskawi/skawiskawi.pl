@@ -1,4 +1,4 @@
-<!-- version: 4.2 (Strobe Pause Fix & 60FPS Smooth Progress Interpolation) -->
+<!-- version: 4.4 (Live BPM Sync, Living "S" Logo Ascension & Beat Strobe) -->
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -38,13 +38,23 @@
             color: var(--text-main);
             overflow-y: auto;
             overflow-x: hidden;
+            overscroll-behavior-y: none;
+        }
+
+        html.s-mode, body.s-mode {
+            overflow: hidden;
+            touch-action: none;
         }
 
         .spotify-bg-blur {
             position: fixed; top: -10%; left: -10%; width: 120vw; height: 120vh;
             background-size: cover; background-position: center; background-repeat: no-repeat;
             filter: blur(50px) saturate(120%); opacity: 0; z-index: 0; pointer-events: none;
-            transition: opacity 1.5s ease; will-change: opacity; transform: translateZ(0);
+            transition: opacity 1.5s ease, filter 0.7s ease; will-change: opacity; transform: translateZ(0);
+        }
+
+        body.s-mode .spotify-bg-blur {
+            filter: blur(60px) saturate(110%) brightness(0.4);
         }
 
         #interactive-bg, #strobe-container {
@@ -52,7 +62,11 @@
         }
 
         #interactive-bg { z-index: 1; }
-        #strobe-container { z-index: 2; overflow: hidden; }
+        #strobe-container { z-index: 2; overflow: hidden; transition: opacity 0.6s ease; }
+
+        body.s-mode #strobe-container {
+            opacity: 0;
+        }
 
         .strobe-flash {
             position: absolute; border-radius: 50%;
@@ -89,7 +103,41 @@
             animation: stagger-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 0.05s; overflow: visible;
         }
 
-        #soundwave-canvas { width: 100%; height: 100%; display: block; }
+        #soundwave-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100dvh;
+            pointer-events: none;
+            z-index: 6;
+            display: block;
+        }
+
+        .ui-hide-item {
+            transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 0.55s ease;
+            will-change: opacity, transform, filter;
+        }
+
+        .ui-hide-spotify { width: 100%; }
+        .ui-hide-links { transition-delay: 80ms; }
+        .ui-hide-spotify { transition-delay: 130ms; }
+        .ui-hide-contact { transition-delay: 170ms; }
+        .ui-hide-footer { transition-delay: 200ms; }
+
+        body.s-mode .ui-hide-item {
+            opacity: 0;
+            transform: translateY(38px) scale(0.96);
+            filter: blur(8px);
+            pointer-events: none;
+        }
+
+        body.s-mode .ui-hide-footer { transition-delay: 0ms; }
+        body.s-mode .ui-hide-contact { transition-delay: 40ms; }
+        body.s-mode .ui-hide-spotify { transition-delay: 80ms; }
+        body.s-mode .ui-hide-links { transition-delay: 120ms; }
 
         .links-wrapper { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 
@@ -228,7 +276,7 @@
         }
 
         .contact-wrapper {
-            margin-top: 6px; margin-bottom: 2px; animation: stagger-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 0.48s;
+            margin-top: 6px; margin-bottom: 2px;
         }
 
         .contact-icon-btn {
@@ -238,6 +286,7 @@
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
             transition: transform 0.18s cubic-bezier(0.25, 1, 0.5, 1), background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
             will-change: transform; transform-style: preserve-3d;
+            animation: stagger-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 0.48s;
         }
 
         .contact-icon-btn svg { width: 16px; height: 16px; fill: currentColor; transition: transform 0.2s ease; }
@@ -250,12 +299,13 @@
             .contact-icon-btn:active { transform: scale(0.94) !important; }
         }
 
-        footer { text-align: center; margin-top: 10px; animation: stagger-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 0.52s; }
+        footer { text-align: center; margin-top: 10px; }
 
         .footer-text {
             font-size: clamp(0.75rem, 2vw, 0.85rem); font-weight: 500; letter-spacing: 6px;
             background: linear-gradient(135deg, #94a3b8, #cbd5e1); -webkit-background-clip: text;
             -webkit-text-fill-color: transparent; text-transform: lowercase; user-select: none; padding-left: 6px;
+            animation: stagger-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 0.52s;
         }
 
         @media (max-width: 768px) {
@@ -273,13 +323,12 @@
     <div class="noise-overlay"></div>
     <canvas id="interactive-bg"></canvas>
     <div id="strobe-container"></div>
+    <canvas id="soundwave-canvas"></canvas>
     <div class="container">
         <div class="header-spacer"></div>
         <div class="main-content">
-            <div class="sound-wave-container" id="sound-wave-wrapper">
-                <canvas id="soundwave-canvas"></canvas>
-            </div>
-            <main class="links-wrapper">
+            <div class="sound-wave-container" id="sound-wave-wrapper"></div>
+            <main class="links-wrapper ui-hide-item ui-hide-links">
                 <a href="https://open.spotify.com/user/313sruf6nyv7gp4wo5bnyon5wqf4" target="_blank" rel="noopener noreferrer" class="link-btn spotify tilt-card" data-umami-event="click-spotify">
                     <svg viewBox="0 0 24 24"><path d="M12 0C5.376 0 0 5.376 0 12s5.376 12 12 12 12-5.376 12-12S18.624 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.899 4.62-1.02 8.58-.6 11.7 1.32.42.18.48.66.24 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141 C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.18-1.38-.72-.18-.6.18-1.2.72-1.38 4.26-1.26 11.28-1.02 15.72 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg> Spotify
                 </a>
@@ -298,35 +347,37 @@
                     <svg viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg> GitHub
                 </a>
             </main>
-            <a id="spotify-card" href="#" target="_blank" class="spotify-widget tilt-card" data-umami-event="click-spotify-widget">
-                <div class="spotify-widget-content">
-                    <div class="album-cover-wrapper">
-                        <img id="spotify-cover" class="album-cover" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2364748b'><path d='M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z'/></svg>" alt="Album Cover">
-                    </div>
-                    <div class="track-info">
-                        <div class="status-badge">
-                            <div class="eq-mini" id="eq-icon" style="display: none; opacity: 0; transition: opacity 0.3s ease;">
-                                <div class="eq-bar"></div>
-                                <div class="eq-bar"></div>
-                                <div class="eq-bar"></div>
-                            </div>
-                            <span id="spotify-status-text">Spotify</span>
+            <div class="ui-hide-item ui-hide-spotify">
+                <a id="spotify-card" href="#" target="_blank" class="spotify-widget tilt-card" data-umami-event="click-spotify-widget">
+                    <div class="spotify-widget-content">
+                        <div class="album-cover-wrapper">
+                            <img id="spotify-cover" class="album-cover" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2364748b'><path d='M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z'/></svg>" alt="Album Cover">
                         </div>
-                        <div id="spotify-title" class="track-title">Sprawdzanie...</div>
-                        <div id="spotify-artist" class="track-artist">Ładowanie odtwarzacza</div>
+                        <div class="track-info">
+                            <div class="status-badge">
+                                <div class="eq-mini" id="eq-icon" style="display: none; opacity: 0; transition: opacity 0.3s ease;">
+                                    <div class="eq-bar"></div>
+                                    <div class="eq-bar"></div>
+                                    <div class="eq-bar"></div>
+                                </div>
+                                <span id="spotify-status-text">Spotify</span>
+                            </div>
+                            <div id="spotify-title" class="track-title">Sprawdzanie...</div>
+                            <div id="spotify-artist" class="track-artist">Ładowanie odtwarzacza</div>
+                        </div>
                     </div>
-                </div>
-                <div class="progress-bar-container">
-                    <div id="spotify-progress" class="progress-bar"></div>
-                </div>
-            </a>
-            <div class="contact-wrapper">
+                    <div class="progress-bar-container">
+                        <div id="spotify-progress" class="progress-bar"></div>
+                    </div>
+                </a>
+            </div>
+            <div class="contact-wrapper ui-hide-item ui-hide-contact">
                 <a href="https://t.me/pawulonrulon" target="_blank" rel="noopener noreferrer" class="contact-icon-btn tilt-card" title="Napisz na Telegramie" aria-label="Telegram" data-umami-event="click-telegram">
                     <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.05-.2-.06-.05-.16-.03-.24-.02-.11.02-1.79 1.14-5.06 3.35-.48.33-.91.49-1.3.48-.43-.01-1.25-.24-1.86-.44-.75-.24-1.35-.37-1.3-.78.03-.21.32-.43.89-.66 3.5-1.52 5.83-2.53 7-3.01 3.33-1.39 4.02-1.63 4.48-1.64.1 0 .32.02.47.14.12.1.16.24.17.34 0 .07.01.21 0 .28z"/></svg>
                 </a>
             </div>
         </div>
-        <footer>
+        <footer class="ui-hide-item ui-hide-footer">
             <div class="footer-text">come stai</div>
         </footer>
     </div>
@@ -339,6 +390,10 @@
             let isGrayscale = false;
             let lastTrackId = null;
             let currentBpm = 120;
+            let targetBpm = 120;
+            let targetEnergy = 0.65;
+            let currentEnergy = 0.65;
+            let pendingBeatSeedMs = null;
             let isMusicActive = false;
             let activeBgBuffer = 1;
             let currentBgUrl = '';
@@ -347,6 +402,148 @@
             let syncProgressMs = 0;
             let syncDurationMs = 0;
             let lastSyncTimestamp = performance.now();
+
+            // Stan trybu "S" (Scroll-down morph -> awans do logotypu 1/3 wysokości)
+            let isSMode = false;
+            let sMorphTarget = 0;
+            let sMorphRaw = 0;
+            let sHoldElapsed = 0;
+            let sLogoRaw = 0;
+            let lastModeToggleTime = 0;
+            const hideableUiElements = Array.from(document.querySelectorAll('.ui-hide-item'));
+            const tiltCards = document.querySelectorAll('.tilt-card');
+
+            function setSMode(active) {
+                if (active === isSMode) return;
+                const now = performance.now();
+                if (now - lastModeToggleTime < 420) return;
+
+                isSMode = active;
+                sMorphTarget = active ? 1 : 0;
+                lastModeToggleTime = now;
+
+                document.documentElement.classList.toggle('s-mode', active);
+                document.body.classList.toggle('s-mode', active);
+
+                hideableUiElements.forEach((el) => {
+                    el.setAttribute('aria-hidden', active ? 'true' : 'false');
+                    if ('inert' in el) {
+                        el.inert = active;
+                    }
+                });
+
+                if (active) {
+                    tiltCards.forEach((card) => {
+                        card.style.transform = 'perspective(1000px) translate3d(0px, 0px, 0) rotateX(0deg) rotateY(0deg)';
+                    });
+                }
+            }
+
+            function isAtScrollBottom() {
+                const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                return maxScroll <= 2 || window.scrollY >= maxScroll - 4;
+            }
+
+            let wheelAccum = 0;
+            let wheelResetTimer = null;
+            let lastWheelSign = 0;
+
+            window.addEventListener('wheel', (e) => {
+                if (e.ctrlKey) return;
+                let dy = e.deltaY;
+                if (e.deltaMode === 1) dy *= 32;
+                else if (e.deltaMode === 2) dy *= window.innerHeight;
+                if (dy === 0) return;
+
+                const sign = Math.sign(dy);
+                if (sign !== lastWheelSign) {
+                    wheelAccum = 0;
+                    lastWheelSign = sign;
+                }
+
+                clearTimeout(wheelResetTimer);
+                wheelResetTimer = setTimeout(() => {
+                    wheelAccum = 0;
+                    lastWheelSign = 0;
+                }, 220);
+
+                if (!isSMode && dy > 0 && isAtScrollBottom()) {
+                    e.preventDefault();
+                    wheelAccum += dy;
+                    if (wheelAccum >= 45) {
+                        wheelAccum = 0;
+                        setSMode(true);
+                    }
+                } else if (isSMode) {
+                    e.preventDefault();
+                    if (dy < 0) {
+                        wheelAccum += dy;
+                        if (wheelAccum <= -45) {
+                            wheelAccum = 0;
+                            setSMode(false);
+                        }
+                    }
+                }
+            }, { passive: false });
+
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let touchActive = false;
+            let touchConsumed = false;
+
+            window.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) {
+                    touchActive = false;
+                    return;
+                }
+                const touch = e.touches[0];
+                touchStartX = touch.clientX;
+                touchStartY = touch.clientY;
+                touchActive = true;
+                touchConsumed = false;
+            }, { passive: true });
+
+            window.addEventListener('touchmove', (e) => {
+                if (!touchActive || e.touches.length !== 1) return;
+                const touch = e.touches[0];
+                const dx = touch.clientX - touchStartX;
+                const dy = touch.clientY - touchStartY;
+
+                if (isSMode) {
+                    if (e.cancelable && Math.abs(dy) > 2 && Math.abs(dy) >= Math.abs(dx)) {
+                        e.preventDefault();
+                    }
+                    if (!touchConsumed && dy > 42 && Math.abs(dy) > Math.abs(dx)) {
+                        touchConsumed = true;
+                        setSMode(false);
+                    }
+                } else {
+                    if (e.cancelable && isAtScrollBottom() && dy < -2 && Math.abs(dy) > Math.abs(dx) * 1.1) {
+                        e.preventDefault();
+                    }
+                    if (!touchConsumed && isAtScrollBottom() && dy < -42 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+                        touchConsumed = true;
+                        setSMode(true);
+                    }
+                }
+            }, { passive: false });
+
+            function endTouch() {
+                touchActive = false;
+                touchConsumed = false;
+            }
+            window.addEventListener('touchend', endTouch, { passive: true });
+            window.addEventListener('touchcancel', endTouch, { passive: true });
+
+            window.addEventListener('keydown', (e) => {
+                if (!isSMode && (e.key === 'ArrowDown' || e.key === 'PageDown') && isAtScrollBottom()) {
+                    e.preventDefault();
+                    setSMode(true);
+                } else if (isSMode && (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Escape')) {
+                    e.preventDefault();
+                    setSMode(false);
+                }
+            });
 
             /* ==========================================================================
                INTERACTIVE BACKGROUND CANVAS
@@ -422,6 +619,11 @@
                     currentHue2 = lerpHue(currentHue2, targetHue2, 0.02);
                     
                     ctx.clearRect(0, 0, width, height);
+
+                    const bgDim = sMorphRaw * sMorphRaw * (3 - 2 * sMorphRaw);
+                    const sLogoEase = sLogoRaw * sLogoRaw * (3 - 2 * sLogoRaw);
+                    const bgFocusY = height * (0.5 - sLogoEase * (1 / 6));
+                    const dimMult = 1 - bgDim * 0.45;
                     
                     blobs.forEach((blob, index) => {
                         const baseX = width * blob.xRatio;
@@ -430,16 +632,18 @@
                         const orbitY = Math.cos(time * blob.speed * 0.8 + index) * (height * orbitMultiplierY);
                         const mouseOffsetX = (mouse.x - width / 2) * blob.factor;
                         const mouseOffsetY = (mouse.y - height / 2) * blob.factor;
-                        const currentX = (baseX + orbitX + mouseOffsetX);
-                        const currentY = (baseY + orbitY + mouseOffsetY);
+                        const rawX = (baseX + orbitX + mouseOffsetX);
+                        const rawY = (baseY + orbitY + mouseOffsetY);
+                        const currentX = rawX + ((width / 2 + (rawX - width / 2) * 0.55) - rawX) * bgDim;
+                        const currentY = rawY + ((bgFocusY + (rawY - height / 2) * 0.55) - rawY) * bgDim;
                         const hue = blob.type === 1 ? currentHue1 : currentHue2;
                         
                         let colorCenter, colorEdge;
                         if (isGrayscale) {
-                            colorCenter = `hsla(0, 0%, 35%, 0.30)`;
+                            colorCenter = `hsla(0, 0%, 35%, ${(0.30 * dimMult).toFixed(3)})`;
                             colorEdge = `hsla(0, 0%, 35%, 0)`;
                         } else {
-                            colorCenter = `hsla(${hue}, 85%, 55%, 0.48)`;
+                            colorCenter = `hsla(${hue}, 85%, 55%, ${(0.48 * dimMult).toFixed(3)})`;
                             colorEdge = `hsla(${hue}, 85%, 55%, 0)`;
                         }
                         
@@ -510,42 +714,136 @@
             setTimeout(triggerMultiFlash, 750);
 
             /* ==========================================================================
-               ORGANIC LIQUID WAVEFORM & EKG ENGINE + PŁYNNY PROGRESS BAR
+               ORGANIC LIQUID WAVEFORM, RHYTHM "S" MORPH & EKG ENGINE + PROGRESS BAR
                ========================================================================== */
             const waveCanvas = document.getElementById('soundwave-canvas');
+            const waveAnchor = document.getElementById('sound-wave-wrapper');
             const progressBarEl = document.getElementById('spotify-progress');
 
             if (waveCanvas) {
                 const wCtx = waveCanvas.getContext('2d');
-                let cssWidth = 310;
-                let waveBufferPadding = 60;
-                let wWidth = cssWidth + waveBufferPadding;
-                let wHeight = 52;
+                const waveBufferPadding = 60;
+                let vpWidth = window.innerWidth;
+                let vpHeight = window.innerHeight;
                 let dpr = window.devicePixelRatio || 1;
                 let isMobileCanvas = false;
 
                 function resizeWaveCanvas() {
                     isMobileCanvas = window.innerWidth < 768;
-                    dpr = isMobileCanvas ? Math.min(window.devicePixelRatio || 1, 1.5) : (window.devicePixelRatio || 1);
-                    
-                    const rect = waveCanvas.getBoundingClientRect();
-                    cssWidth = rect.width || 310;
-                    wWidth = cssWidth + waveBufferPadding;
-                    wHeight = rect.height || 52;
-                    waveCanvas.width = Math.round(wWidth * dpr);
-                    waveCanvas.height = Math.round(wHeight * dpr);
-                    wCtx.setTransform(dpr, 0, 0, dpr, waveBufferPadding / 2 * dpr, 0);
+                    dpr = isMobileCanvas ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2);
+                    vpWidth = window.innerWidth;
+                    vpHeight = window.innerHeight;
+                    waveCanvas.width = Math.round(vpWidth * dpr);
+                    waveCanvas.height = Math.round(vpHeight * dpr);
+                    wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 }
-                
+
                 window.addEventListener('resize', resizeWaveCanvas);
+                window.addEventListener('orientationchange', resizeWaveCanvas);
+                if (window.visualViewport) {
+                    window.visualViewport.addEventListener('resize', resizeWaveCanvas);
+                }
                 resizeWaveCanvas();
-                
+
+                const SAMPLE_COUNT = 180;
+                const S_BEZIER_SEGMENTS = [
+                    [[-0.32, 0.31], [-0.25, 0.45], [-0.14, 0.50], [0.00, 0.50]],
+                    [[0.00, 0.50], [0.21, 0.50], [0.34, 0.39], [0.34, 0.23]],
+                    [[0.34, 0.23], [0.34, 0.09], [0.17, 0.05], [0.00, 0.00]],
+                    [[0.00, 0.00], [-0.17, -0.05], [-0.32, -0.10], [-0.32, -0.24]],
+                    [[-0.32, -0.24], [-0.32, -0.40], [-0.19, -0.50], [0.01, -0.50]],
+                    [[0.01, -0.50], [0.15, -0.50], [0.25, -0.44], [0.30, -0.32]]
+                ];
+
+                function evalCubicBezier(p0, p1, p2, p3, t) {
+                    const u = 1 - t;
+                    const uu = u * u;
+                    const tt = t * t;
+                    const uuu = uu * u;
+                    const ttt = tt * t;
+                    return [
+                        uuu * p0[0] + 3 * uu * t * p1[0] + 3 * u * tt * p2[0] + ttt * p3[0],
+                        uuu * p0[1] + 3 * uu * t * p1[1] + 3 * u * tt * p2[1] + ttt * p3[1]
+                    ];
+                }
+
+                function buildSLut(sampleCount) {
+                    const raw = [];
+                    const stepsPerSeg = 60;
+                    for (let s = 0; s < S_BEZIER_SEGMENTS.length; s++) {
+                        const [p0, p1, p2, p3] = S_BEZIER_SEGMENTS[s];
+                        const startStep = s === 0 ? 0 : 1;
+                        for (let k = startStep; k <= stepsPerSeg; k++) {
+                            const t = k / stepsPerSeg;
+                            const pt = evalCubicBezier(p0, p1, p2, p3, t);
+                            raw.push({ x: pt[0], y: pt[1], len: 0 });
+                        }
+                    }
+                    let totalLen = 0;
+                    for (let i = 1; i < raw.length; i++) {
+                        const dx = raw[i].x - raw[i - 1].x;
+                        const dy = raw[i].y - raw[i - 1].y;
+                        totalLen += Math.hypot(dx, dy);
+                        raw[i].len = totalLen;
+                    }
+                    const lut = [];
+                    let rawIdx = 0;
+                    for (let i = 0; i < sampleCount; i++) {
+                        const u = i / (sampleCount - 1);
+                        const targetLen = u * totalLen;
+                        while (rawIdx < raw.length - 2 && raw[rawIdx + 1].len < targetLen) {
+                            rawIdx++;
+                        }
+                        const a = raw[rawIdx];
+                        const b = raw[rawIdx + 1];
+                        const segLen = b.len - a.len;
+                        const frac = segLen > 1e-6 ? (targetLen - a.len) / segLen : 0;
+                        lut.push({
+                            x: a.x + (b.x - a.x) * frac,
+                            y: a.y + (b.y - a.y) * frac,
+                            u
+                        });
+                    }
+                    return lut;
+                }
+
+                const S_LUT = buildSLut(SAMPLE_COUNT);
+                const spineX = new Float32Array(SAMPLE_COUNT);
+                const spineY = new Float32Array(SAMPLE_COUNT);
+                const localP = new Float32Array(SAMPLE_COUNT);
+                const normXArr = new Float32Array(SAMPLE_COUNT);
+                const normYArr = new Float32Array(SAMPLE_COUNT);
+                const corePtsX = new Float32Array(SAMPLE_COUNT);
+                const corePtsY = new Float32Array(SAMPLE_COUNT);
+                const ekgPtsX = new Float32Array(SAMPLE_COUNT);
+                const ekgPtsY = new Float32Array(SAMPLE_COUNT);
+
+                const MAX_SPARKS = 28;
+                const sparks = Array.from({ length: MAX_SPARKS }, () => ({
+                    active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 0.6, size: 1.5, hueType: 1
+                }));
+                let sparkSpawnCooldown = 0;
+
+                function lerp(a, b, t) {
+                    return a + (b - a) * t;
+                }
+
+                function clamp01(v) {
+                    return v < 0 ? 0 : (v > 1 ? 1 : v);
+                }
+
+                function easeInOutCubic(t) {
+                    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+                }
+
                 let wavePhase1 = 0;
                 let wavePhase2 = 0;
                 let wavePhase3 = 0;
                 let currentAmp = 0;
                 let ekgTime = 0;
-                
+                let beatPhase = 0;
+                let lastFrameTime = performance.now();
+
                 function getEkgSpike(norm) {
                     if (Math.abs(norm) > 1) return 0;
                     const r = Math.exp(-(norm * norm) * 140) * 18;
@@ -555,108 +853,381 @@
                     const t = Math.exp(-((norm - 0.35) * (norm - 0.35)) * 28) * 3.5;
                     return r + q + s + p + t;
                 }
-                
-                function renderLiquidWave() {
+
+                function spawnSpark(x, y, nx, ny, strength) {
+                    for (let i = 0; i < MAX_SPARKS; i++) {
+                        const sp = sparks[i];
+                        if (!sp.active) {
+                            const dir = Math.random() < 0.5 ? 1 : -1;
+                            const speed = (18 + Math.random() * 44) * strength;
+                            sp.active = true;
+                            sp.x = x;
+                            sp.y = y;
+                            sp.vx = nx * dir * speed + (Math.random() - 0.5) * 18;
+                            sp.vy = ny * dir * speed + (Math.random() - 0.5) * 18 - 8;
+                            sp.life = 0;
+                            sp.maxLife = 0.38 + Math.random() * 0.42;
+                            sp.size = 1.2 + Math.random() * 1.8;
+                            sp.hueType = Math.random() < 0.55 ? 1 : 2;
+                            break;
+                        }
+                    }
+                }
+
+                function renderLiquidWave(now) {
+                    const frameNow = typeof now === 'number' ? now : performance.now();
+                    const dtRaw = Math.max(0.001, (frameNow - lastFrameTime) / 1000);
+                    const dt = Math.min(0.05, dtRaw);
+                    const morphDt = Math.min(0.15, dtRaw);
+                    lastFrameTime = frameNow;
+                    const fpsScale = dt * 60;
+
                     // Płynna interpolacja paska postępu utworu pomiędzy strzałami API
                     if (isMusicActive && syncDurationMs > 0 && progressBarEl) {
-                        const elapsedSinceSync = performance.now() - lastSyncTimestamp;
+                        const elapsedSinceSync = frameNow - lastSyncTimestamp;
                         const estimatedMs = Math.min(syncDurationMs, syncProgressMs + elapsedSinceSync);
                         const pct = (estimatedMs / syncDurationMs) * 100;
                         progressBarEl.style.width = `${pct.toFixed(2)}%`;
                     }
 
                     const targetAmp = isMusicActive ? 1 : 0;
-                    currentAmp += (targetAmp - currentAmp) * 0.05;
-                    const bpmFactor = Math.max(0.6, Math.min(2.0, currentBpm / 120));
-                    wavePhase1 += 0.045 * bpmFactor;
-                    wavePhase2 += 0.032 * bpmFactor;
-                    wavePhase3 += 0.058 * bpmFactor;
-                    ekgTime += 0.016;
-                    
-                    wCtx.clearRect(-waveBufferPadding, 0, wWidth + waveBufferPadding, wHeight);
-                    const centerY = wHeight / 2;
+                    currentAmp += (targetAmp - currentAmp) * (1 - Math.pow(0.95, fpsScale));
+                    currentBpm += (targetBpm - currentBpm) * (1 - Math.pow(0.92, fpsScale));
+                    currentEnergy += (targetEnergy - currentEnergy) * (1 - Math.pow(0.94, fpsScale));
+
+                    const safeBpm = Math.max(50, Math.min(220, currentBpm));
+                    const bpmFactor = Math.max(0.6, Math.min(2.0, safeBpm / 120));
+                    wavePhase1 += 0.045 * bpmFactor * fpsScale;
+                    wavePhase2 += 0.032 * bpmFactor * fpsScale;
+                    wavePhase3 += 0.058 * bpmFactor * fpsScale;
+                    ekgTime += dt;
+
+                    if (pendingBeatSeedMs !== null) {
+                        beatPhase = (pendingBeatSeedMs / 1000) * (safeBpm / 60);
+                        pendingBeatSeedMs = null;
+                    } else {
+                        beatPhase += dt * (safeBpm / 60);
+                    }
+                    const beatFrac = beatPhase % 1;
+                    const beatKick = Math.pow(Math.max(0, 1 - beatFrac * 2.5), 2.4) * currentAmp;
+                    const beatPulse = (0.5 - 0.5 * Math.cos(beatPhase * Math.PI * 2)) * currentAmp;
+
+                    const morphDur = Math.max(0.85, Math.min(1.30, (60 / safeBpm) * 2.2));
+                    const holdDur = Math.max(0.20, Math.min(0.42, (60 / safeBpm) * 0.6));
+                    const logoDur = Math.max(0.90, Math.min(1.30, (60 / safeBpm) * 2.2));
+
+                    if (sMorphTarget === 1) {
+                        if (sMorphRaw < 1) {
+                            const rhythmMod = currentAmp > 0.05 ? (0.74 + 0.85 * beatKick + 0.22 * beatPulse) : 1.0;
+                            sMorphRaw = Math.min(1, sMorphRaw + (morphDt / morphDur) * rhythmMod);
+                        } else {
+                            sHoldElapsed += morphDt;
+                            if (sHoldElapsed >= holdDur) {
+                                const logoRhythm = currentAmp > 0.05 ? (0.85 + 0.35 * beatKick) : 1.0;
+                                sLogoRaw = Math.min(1, sLogoRaw + (morphDt / logoDur) * logoRhythm);
+                            }
+                        }
+                    } else {
+                        sHoldElapsed = 0;
+                        sLogoRaw = Math.max(0, sLogoRaw - morphDt / 0.65);
+                        sMorphRaw = Math.max(0, sMorphRaw - (morphDt / morphDur) * 1.35);
+                    }
+
+                    wCtx.clearRect(0, 0, vpWidth, vpHeight);
+
+                    const rect = waveAnchor ? waveAnchor.getBoundingClientRect() : null;
+                    const anchorVisible = !!(rect && rect.width > 0 && rect.height > 0);
+                    if (!anchorVisible && sMorphRaw < 0.001) {
+                        requestAnimationFrame(renderLiquidWave);
+                        return;
+                    }
+
+                    const fallbackWidth = Math.min(310, Math.max(200, vpWidth - 40));
+                    const anchorLeft = anchorVisible ? rect.left : (vpWidth - fallbackWidth) / 2;
+                    const anchorWidth = anchorVisible ? rect.width : fallbackWidth;
+                    const anchorCenterY = anchorVisible ? (rect.top + rect.height / 2) : Math.max(48, vpHeight * 0.14);
+
+                    let anchorOpacity = 1;
+                    if (anchorVisible && sMorphRaw < 0.05) {
+                        const computedOp = parseFloat(getComputedStyle(waveAnchor).opacity);
+                        if (!Number.isNaN(computedOp)) {
+                            anchorOpacity = lerp(computedOp, 1, Math.min(1, sMorphRaw / 0.05));
+                        }
+                    }
+
+                    const globalEase = easeInOutCubic(sMorphRaw);
+                    const logoEase = easeInOutCubic(sLogoRaw);
+                    const vpCx = vpWidth / 2;
+                    const vpCy = vpHeight / 2;
+                    const fullSSize = Math.min(vpHeight * 0.62, Math.max(150, Math.min(vpHeight * 0.42, vpWidth * 0.62, 280)));
+                    const logoSSize = fullSSize * 0.5;
+                    const sSize = lerp(fullSSize, logoSSize, logoEase);
+                    const sCenterX = vpCx;
+                    const logoTargetCy = Math.max(logoSSize * 0.68, vpHeight / 3);
+                    const sCenterY = lerp(vpCy, logoTargetCy, logoEase);
+
+                    const energyMult = 0.78 + currentEnergy * 0.45;
+                    const sScale = 1 + (0.052 * beatKick + 0.018 * beatPulse) * globalEase * energyMult;
+                    const sTilt = Math.sin(beatPhase * Math.PI) * 0.032 * currentAmp * globalEase;
+                    const cosTilt = Math.cos(sTilt);
+                    const sinTilt = Math.sin(sTilt);
+                    const stagger = 0.26;
+
+                    for (let i = 0; i < SAMPLE_COUNT; i++) {
+                        const pt = S_LUT[i];
+                        const u = pt.u;
+                        const xWave = anchorLeft - waveBufferPadding / 2 + u * (anchorWidth + waveBufferPadding);
+                        const yWave = anchorCenterY;
+
+                        const rx = pt.x * sSize * sScale;
+                        const ry = pt.y * sSize * sScale;
+                        const xS = sCenterX + rx * cosTilt - ry * sinTilt;
+                        const yS = sCenterY + rx * sinTilt + ry * cosTilt;
+
+                        const distFromCenter = (u - 0.5) * 2;
+                        const delay = distFromCenter * distFromCenter * stagger;
+                        const localRaw = clamp01((sMorphRaw - delay) / (1 - stagger));
+                        const p = easeInOutCubic(localRaw);
+                        localP[i] = p;
+
+                        const midArc = Math.sin(p * Math.PI);
+                        const swirlX = Math.sin(u * Math.PI * 2 - beatPhase * 2.2) * 24 * midArc * (0.65 + 0.5 * beatKick);
+                        const swirlY = -Math.sin(u * Math.PI) * 18 * midArc;
+
+                        spineX[i] = lerp(xWave, xS, p) + swirlX;
+                        spineY[i] = lerp(yWave, yS, p) + swirlY;
+                    }
+
+                    for (let i = 0; i < SAMPLE_COUNT; i++) {
+                        const prev = i > 0 ? i - 1 : 0;
+                        const next = i < SAMPLE_COUNT - 1 ? i + 1 : SAMPLE_COUNT - 1;
+                        const tx = spineX[next] - spineX[prev];
+                        const ty = spineY[next] - spineY[prev];
+                        const len = Math.hypot(tx, ty) || 1;
+                        normXArr[i] = ty / len;
+                        normYArr[i] = -tx / len;
+                    }
+
                     const accent1 = isGrayscale ? 'hsl(0, 0%, 70%)' : `hsl(${currentHue1}, 85%, 60%)`;
                     const accent2 = isGrayscale ? 'hsl(0, 0%, 55%)' : `hsl(${currentHue2}, 85%, 60%)`;
-                    const drawStart = -waveBufferPadding / 2;
-                    const drawEnd = cssWidth + waveBufferPadding / 2;
-                    
+                    const gx0 = lerp(anchorLeft, sCenterX - sSize * 0.36, globalEase);
+                    const gy0 = lerp(anchorCenterY, sCenterY + sSize * 0.52, globalEase);
+                    const gx1 = lerp(anchorLeft + anchorWidth, sCenterX + sSize * 0.36, globalEase);
+                    const gy1 = lerp(anchorCenterY, sCenterY - sSize * 0.52, globalEase);
+                    const tipAlpha = globalEase;
+                    const sizeRatio = sSize / 260;
+
+                    wCtx.save();
+                    wCtx.globalAlpha = anchorOpacity;
+
                     if (currentAmp > 0.01) {
+                        // Okrągłe lekkie światło stroboskopowe bijące w rytm bitu zza litery "S"
+                        if (globalEase > 0.12) {
+                            const strobeVis = clamp01((globalEase - 0.12) / 0.88) * currentAmp;
+                            if (strobeVis > 0.005) {
+                                const strobeHit = Math.pow(Math.max(0, 1 - beatFrac * 4.2), 2.2) * currentAmp;
+                                wCtx.save();
+                                wCtx.globalCompositeOperation = 'screen';
+
+                                const haloHue1 = isGrayscale ? 0 : currentHue1;
+                                const haloHue2 = isGrayscale ? 0 : currentHue2;
+                                const haloSat = isGrayscale ? '0%' : '85%';
+
+                                const rHalo = sSize * (0.92 + 0.14 * beatPulse);
+                                const persistentAlpha = (0.07 + 0.05 * beatPulse) * strobeVis;
+                                const haloGrad = wCtx.createRadialGradient(sCenterX, sCenterY, 0, sCenterX, sCenterY, rHalo);
+                                haloGrad.addColorStop(0, `hsla(${haloHue1}, ${haloSat}, 64%, ${persistentAlpha.toFixed(3)})`);
+                                haloGrad.addColorStop(0.55, `hsla(${haloHue2}, ${haloSat}, 56%, ${(persistentAlpha * 0.42).toFixed(3)})`);
+                                haloGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                                wCtx.fillStyle = haloGrad;
+                                wCtx.beginPath();
+                                wCtx.arc(sCenterX, sCenterY, rHalo, 0, Math.PI * 2);
+                                wCtx.fill();
+
+                                if (strobeHit > 0.01) {
+                                    const rFlash = sSize * (0.95 + 0.48 * strobeHit);
+                                    const flashStrength = strobeHit * energyMult * strobeVis;
+                                    const flashGrad = wCtx.createRadialGradient(sCenterX, sCenterY, 0, sCenterX, sCenterY, rFlash);
+                                    flashGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(0.42, 0.28 * flashStrength).toFixed(3)})`);
+                                    flashGrad.addColorStop(0.28, `hsla(${haloHue1}, ${isGrayscale ? '0%' : '90%'}, 76%, ${Math.min(0.35, 0.22 * flashStrength).toFixed(3)})`);
+                                    flashGrad.addColorStop(0.62, `hsla(${haloHue2}, ${haloSat}, 60%, ${Math.min(0.18, 0.08 * flashStrength).toFixed(3)})`);
+                                    flashGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                                    wCtx.fillStyle = flashGrad;
+                                    wCtx.beginPath();
+                                    wCtx.arc(sCenterX, sCenterY, rFlash, 0, Math.PI * 2);
+                                    wCtx.fill();
+                                }
+
+                                if (beatFrac < 0.62) {
+                                    const ringProg = beatFrac / 0.62;
+                                    const ringEase = 1 - Math.pow(1 - ringProg, 2.5);
+                                    const ringRadius = sSize * (0.46 + 0.92 * ringEase);
+                                    const ringAlpha = Math.pow(1 - ringProg, 2.0) * 0.30 * strobeVis * energyMult;
+                                    if (ringAlpha > 0.005) {
+                                        wCtx.beginPath();
+                                        wCtx.arc(sCenterX, sCenterY, ringRadius, 0, Math.PI * 2);
+                                        wCtx.strokeStyle = `hsla(${haloHue1}, ${isGrayscale ? '0%' : '90%'}, 74%, ${(ringAlpha * 0.45).toFixed(3)})`;
+                                        wCtx.lineWidth = lerp(8, 2, ringProg) * Math.max(0.65, sizeRatio);
+                                        wCtx.stroke();
+
+                                        wCtx.beginPath();
+                                        wCtx.arc(sCenterX, sCenterY, ringRadius, 0, Math.PI * 2);
+                                        wCtx.strokeStyle = `rgba(255, 255, 255, ${ringAlpha.toFixed(3)})`;
+                                        wCtx.lineWidth = lerp(2.2, 0.8, ringProg) * Math.max(0.7, sizeRatio);
+                                        wCtx.stroke();
+                                    }
+                                }
+
+                                wCtx.restore();
+                            }
+                        }
+
+                        // Pasmo 3 (zewnętrzna żywo wijąca się wstęga)
                         wCtx.save();
+                        wCtx.lineCap = 'round';
+                        wCtx.lineJoin = 'round';
                         if (!isMobileCanvas) {
                             wCtx.shadowColor = accent1;
-                            wCtx.shadowBlur = 8;
+                            wCtx.shadowBlur = lerp(8, 14, globalEase);
                         }
-                        
                         wCtx.beginPath();
-                        for (let x = drawStart; x <= drawEnd; x += 2) {
-                            const normX = (x - drawStart) / (drawEnd - drawStart);
-                            const envelope = Math.sin(normX * Math.PI) ** 1.3;
-                            const y = centerY - (Math.sin(x * 0.032 + wavePhase3) * 8 + Math.cos(x * 0.015 - wavePhase3 * 0.7) * 5) * envelope * currentAmp;
-                            if (x === drawStart) wCtx.moveTo(x, y);
-                            else wCtx.lineTo(x, y);
+                        for (let i = 0; i < SAMPLE_COUNT; i++) {
+                            const u = S_LUT[i].u;
+                            const p = localP[i];
+                            const wx = -waveBufferPadding / 2 + u * (anchorWidth + waveBufferPadding);
+                            const waveEnv3 = Math.sin(u * Math.PI) ** 1.3;
+                            const waveDisp3 = (Math.sin(wx * 0.032 + wavePhase3) * 8 + Math.cos(wx * 0.015 - wavePhase3 * 0.7) * 5) * waveEnv3 * currentAmp;
+                            const sDisp3 = (Math.sin(u * Math.PI * 5.8 - wavePhase3 * 1.55) * 12.2 + Math.sin(u * Math.PI * 9.2 + wavePhase3 * 0.85) * 4.8) * (0.65 + 1.15 * beatKick + 0.35 * beatPulse) * (Math.sin(u * Math.PI) ** 0.65) * sizeRatio * energyMult * currentAmp;
+                            const disp3 = lerp(waveDisp3, sDisp3, p) + 14 * Math.sin(p * Math.PI);
+                            const px = spineX[i] + normXArr[i] * disp3;
+                            const py = spineY[i] + normYArr[i] * disp3;
+                            if (i === 0) wCtx.moveTo(px, py);
+                            else wCtx.lineTo(px, py);
                         }
-                        
-                        const grad3 = wCtx.createLinearGradient(0, 0, cssWidth, 0);
-                        grad3.addColorStop(0, 'rgba(0, 0, 0, 0)');
-                        grad3.addColorStop(0.18, isGrayscale ? 'rgba(200, 200, 200, 0.25)' : `hsla(${currentHue1}, 90%, 75%, ${0.35 * currentAmp})`);
-                        grad3.addColorStop(0.82, isGrayscale ? 'rgba(200, 200, 200, 0.25)' : `hsla(${currentHue1}, 90%, 75%, ${0.35 * currentAmp})`);
-                        grad3.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                        const grad3 = wCtx.createLinearGradient(gx0, gy0, gx1, gy1);
+                        grad3.addColorStop(0, isGrayscale ? `rgba(200, 200, 200, ${(0.22 * tipAlpha * currentAmp).toFixed(3)})` : `hsla(${currentHue1}, 90%, 75%, ${(0.28 * tipAlpha * currentAmp).toFixed(3)})`);
+                        grad3.addColorStop(0.18, isGrayscale ? `rgba(200, 200, 200, ${(0.25 * currentAmp).toFixed(3)})` : `hsla(${currentHue1}, 90%, 75%, ${(0.35 * currentAmp).toFixed(3)})`);
+                        grad3.addColorStop(0.82, isGrayscale ? `rgba(200, 200, 200, ${(0.25 * currentAmp).toFixed(3)})` : `hsla(${currentHue1}, 90%, 75%, ${(0.35 * currentAmp).toFixed(3)})`);
+                        grad3.addColorStop(1, isGrayscale ? `rgba(200, 200, 200, ${(0.22 * tipAlpha * currentAmp).toFixed(3)})` : `hsla(${currentHue1}, 90%, 75%, ${(0.28 * tipAlpha * currentAmp).toFixed(3)})`);
                         wCtx.strokeStyle = grad3;
-                        wCtx.lineWidth = 1.6;
+                        wCtx.lineWidth = lerp(1.6, lerp(2.3, 1.65, logoEase), globalEase);
                         wCtx.stroke();
                         wCtx.restore();
-                        
+
+                        // Pasmo 2 (aura akcentu 2)
                         wCtx.save();
+                        wCtx.lineCap = 'round';
+                        wCtx.lineJoin = 'round';
                         if (!isMobileCanvas) {
                             wCtx.shadowColor = accent2;
-                            wCtx.shadowBlur = 12;
+                            wCtx.shadowBlur = lerp(12, 18, globalEase);
                         }
-                        
                         wCtx.beginPath();
-                        for (let x = drawStart; x <= drawEnd; x += 2) {
-                            const normX = (x - drawStart) / (drawEnd - drawStart);
-                            const envelope = Math.sin(normX * Math.PI) ** 1.2;
-                            const y = centerY - (Math.sin(x * 0.020 - wavePhase2 + 1.2) * 12 + Math.cos(x * 0.035 + wavePhase2 * 0.6) * 6) * envelope * currentAmp;
-                            if (x === drawStart) wCtx.moveTo(x, y);
-                            else wCtx.lineTo(x, y);
+                        for (let i = 0; i < SAMPLE_COUNT; i++) {
+                            const u = S_LUT[i].u;
+                            const p = localP[i];
+                            const wx = -waveBufferPadding / 2 + u * (anchorWidth + waveBufferPadding);
+                            const waveEnv2 = Math.sin(u * Math.PI) ** 1.2;
+                            const waveDisp2 = (Math.sin(wx * 0.020 - wavePhase2 + 1.2) * 12 + Math.cos(wx * 0.035 + wavePhase2 * 0.6) * 6) * waveEnv2 * currentAmp;
+                            const sDisp2 = (Math.sin(u * Math.PI * 4.8 + wavePhase2 * 1.65) * 9.2 + Math.cos(u * Math.PI * 7.8 - wavePhase2 * 1.1) * 4.2) * (0.68 + 1.05 * beatKick + 0.30 * beatPulse) * (Math.sin(u * Math.PI) ** 0.65) * sizeRatio * energyMult * currentAmp;
+                            const disp2 = lerp(waveDisp2, sDisp2, p) - 14 * Math.sin(p * Math.PI);
+                            const px = spineX[i] + normXArr[i] * disp2;
+                            const py = spineY[i] + normYArr[i] * disp2;
+                            if (i === 0) wCtx.moveTo(px, py);
+                            else wCtx.lineTo(px, py);
                         }
-                        const grad2 = wCtx.createLinearGradient(0, 0, cssWidth, 0);
-                        grad2.addColorStop(0, 'rgba(0, 0, 0, 0)');
-                        grad2.addColorStop(0.15, isGrayscale ? 'rgba(255, 255, 255, 0.4)' : `hsla(${currentHue2}, 85%, 65%, ${0.65 * currentAmp})`);
-                        grad2.addColorStop(0.85, isGrayscale ? 'rgba(255, 255, 255, 0.4)' : `hsla(${currentHue2}, 85%, 65%, ${0.65 * currentAmp})`);
-                        grad2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                        const grad2 = wCtx.createLinearGradient(gx0, gy0, gx1, gy1);
+                        grad2.addColorStop(0, isGrayscale ? `rgba(255, 255, 255, ${(0.35 * tipAlpha * currentAmp).toFixed(3)})` : `hsla(${currentHue2}, 85%, 65%, ${(0.52 * tipAlpha * currentAmp).toFixed(3)})`);
+                        grad2.addColorStop(0.15, isGrayscale ? `rgba(255, 255, 255, ${(0.40 * currentAmp).toFixed(3)})` : `hsla(${currentHue2}, 85%, 65%, ${(0.65 * currentAmp).toFixed(3)})`);
+                        grad2.addColorStop(0.85, isGrayscale ? `rgba(255, 255, 255, ${(0.40 * currentAmp).toFixed(3)})` : `hsla(${currentHue2}, 85%, 65%, ${(0.65 * currentAmp).toFixed(3)})`);
+                        grad2.addColorStop(1, isGrayscale ? `rgba(255, 255, 255, ${(0.35 * tipAlpha * currentAmp).toFixed(3)})` : `hsla(${currentHue2}, 85%, 65%, ${(0.52 * tipAlpha * currentAmp).toFixed(3)})`);
                         wCtx.strokeStyle = grad2;
-                        wCtx.lineWidth = 2.2;
+                        wCtx.lineWidth = lerp(2.2, lerp(3.1, 2.25, logoEase), globalEase);
                         wCtx.stroke();
                         wCtx.restore();
-                        
+
+                        // Pasmo 1 (główny wijący się rdzeń litery "S")
+                        for (let i = 0; i < SAMPLE_COUNT; i++) {
+                            const u = S_LUT[i].u;
+                            const p = localP[i];
+                            const wx = -waveBufferPadding / 2 + u * (anchorWidth + waveBufferPadding);
+                            const waveEnv1 = Math.sin(u * Math.PI) ** 1.1;
+                            const waveDisp1 = (Math.sin(wx * 0.024 + wavePhase1) * Math.cos(wx * 0.012 + wavePhase1 * 0.6) * 16 + Math.sin(wx * 0.048 - wavePhase1 * 1.1) * 3) * waveEnv1 * currentAmp;
+                            const sDisp1 = (Math.sin(u * Math.PI * 3.6 - wavePhase1 * 1.35) * 4.8 + Math.cos(u * Math.PI * 6.2 + wavePhase1 * 0.95) * 2.1) * (0.72 + 0.85 * beatKick + 0.30 * beatPulse) * (Math.sin(u * Math.PI) ** 0.45) * sizeRatio * energyMult * currentAmp;
+                            const disp1 = lerp(waveDisp1, sDisp1, p);
+                            corePtsX[i] = spineX[i] + normXArr[i] * disp1;
+                            corePtsY[i] = spineY[i] + normYArr[i] * disp1;
+                        }
+
+                        const fullCoreW = Math.max(5.5, Math.min(7.5, fullSSize * 0.026));
+                        const logoCoreW = Math.max(3.6, Math.min(4.8, fullCoreW * 0.65));
+                        const coreWidth = lerp(2.8, lerp(fullCoreW, logoCoreW, logoEase), globalEase);
+                        const coreFade = Math.min(1, currentAmp * 2.5);
+
+                        if (globalEase > 0.02) {
+                            wCtx.save();
+                            wCtx.lineCap = 'round';
+                            wCtx.lineJoin = 'round';
+                            wCtx.beginPath();
+                            for (let i = 0; i < SAMPLE_COUNT; i++) {
+                                if (i === 0) wCtx.moveTo(corePtsX[i], corePtsY[i]);
+                                else wCtx.lineTo(corePtsX[i], corePtsY[i]);
+                            }
+                            const glowAlpha = (0.18 + 0.14 * beatKick) * globalEase * coreFade;
+                            wCtx.strokeStyle = isGrayscale
+                                ? `rgba(220, 225, 235, ${glowAlpha.toFixed(3)})`
+                                : `hsla(${currentHue1}, 90%, 62%, ${glowAlpha.toFixed(3)})`;
+                            wCtx.lineWidth = coreWidth * 3.1;
+                            wCtx.stroke();
+                            wCtx.restore();
+                        }
+
                         wCtx.save();
+                        wCtx.lineCap = 'round';
+                        wCtx.lineJoin = 'round';
                         if (!isMobileCanvas) {
                             wCtx.shadowColor = accent1;
-                            wCtx.shadowBlur = 16;
+                            wCtx.shadowBlur = lerp(16, 24 + 8 * beatKick, globalEase);
                         }
-                        
-                        const waveGrad = wCtx.createLinearGradient(0, 0, cssWidth, 0);
-                        waveGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-                        waveGrad.addColorStop(0.15, accent1);
-                        waveGrad.addColorStop(0.5, '#ffffff');
-                        waveGrad.addColorStop(0.85, accent2);
-                        waveGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-                        
+
+                        const coreAlpha = coreFade;
+                        const waveGrad = wCtx.createLinearGradient(gx0, gy0, gx1, gy1);
+                        const midStop = 0.5 + Math.sin(beatPhase * Math.PI * 0.5) * 0.14 * globalEase;
+                        waveGrad.addColorStop(0, isGrayscale
+                            ? `hsla(0, 0%, 70%, ${(tipAlpha * coreAlpha).toFixed(3)})`
+                            : `hsla(${currentHue1}, 85%, 60%, ${(tipAlpha * coreAlpha).toFixed(3)})`);
+                        waveGrad.addColorStop(0.15, isGrayscale
+                            ? `hsla(0, 0%, 70%, ${coreAlpha.toFixed(3)})`
+                            : `hsla(${currentHue1}, 85%, 60%, ${coreAlpha.toFixed(3)})`);
+                        waveGrad.addColorStop(midStop, `rgba(255, 255, 255, ${coreAlpha.toFixed(3)})`);
+                        waveGrad.addColorStop(0.85, isGrayscale
+                            ? `hsla(0, 0%, 55%, ${coreAlpha.toFixed(3)})`
+                            : `hsla(${currentHue2}, 85%, 60%, ${coreAlpha.toFixed(3)})`);
+                        waveGrad.addColorStop(1, isGrayscale
+                            ? `hsla(0, 0%, 55%, ${(tipAlpha * coreAlpha).toFixed(3)})`
+                            : `hsla(${currentHue2}, 85%, 60%, ${(tipAlpha * coreAlpha).toFixed(3)})`);
+
                         wCtx.beginPath();
-                        for (let x = drawStart; x <= drawEnd; x += 2) {
-                            const normX = (x - drawStart) / (drawEnd - drawStart);
-                            const envelope = Math.sin(normX * Math.PI) ** 1.1;
-                            const y = centerY - (Math.sin(x * 0.024 + wavePhase1) * Math.cos(x * 0.012 + wavePhase1 * 0.6) * 16 + Math.sin(x * 0.048 - wavePhase1 * 1.1) * 3) * envelope * currentAmp;
-                            if (x === drawStart) wCtx.moveTo(x, y);
-                            else wCtx.lineTo(x, y);
+                        for (let i = 0; i < SAMPLE_COUNT; i++) {
+                            if (i === 0) wCtx.moveTo(corePtsX[i], corePtsY[i]);
+                            else wCtx.lineTo(corePtsX[i], corePtsY[i]);
                         }
                         wCtx.strokeStyle = waveGrad;
-                        wCtx.lineWidth = 2.8;
+                        wCtx.lineWidth = coreWidth;
                         wCtx.stroke();
                         wCtx.restore();
+
+                        // Subtelne iskry energii w trakcie przejścia i na mocnych uderzeniach bitu
+                        sparkSpawnCooldown -= dt;
+                        const isMidMorph = sMorphRaw > 0.08 && sMorphRaw < 0.92;
+                        const isBeatBurst = sMorphRaw >= 0.85 && beatKick > 0.65;
+                        if (sparkSpawnCooldown <= 0 && (isMidMorph || isBeatBurst)) {
+                            const idx = Math.floor(Math.random() * SAMPLE_COUNT);
+                            spawnSpark(corePtsX[idx], corePtsY[idx], normXArr[idx], normYArr[idx], isMidMorph ? 1.0 : 0.7);
+                            sparkSpawnCooldown = isMidMorph ? 0.035 : 0.09;
+                        }
                     }
-                    
+
                     if (currentAmp < 0.99) {
                         const flatlineWeight = 1 - currentAmp;
                         const cycle = ekgTime % 3.6;
@@ -666,70 +1237,128 @@
                         if (cycle < pulseDuration) {
                             isPulsing = true;
                             const progress = cycle / pulseDuration;
-                            pulseX = progress * (cssWidth + 80) - 40;
+                            pulseX = progress * (anchorWidth + 80) - 40;
                         }
-                        
-                        wCtx.save();
-                        if (!isMobileCanvas) {
-                            wCtx.shadowColor = accent1;
-                            wCtx.shadowBlur = 10;
-                        }
-                        
-                        wCtx.beginPath();
-                        let activePeakX = null;
-                        let activePeakY = centerY;
+
+                        let activePeakIdx = null;
+                        let activePeakWx = 0;
                         let maxEkgOffset = 10;
-                        for (let x = drawStart; x <= drawEnd; x += 2) {
+
+                        for (let i = 0; i < SAMPLE_COUNT; i++) {
+                            const u = S_LUT[i].u;
+                            const p = localP[i];
+                            const wx = -waveBufferPadding / 2 + u * (anchorWidth + waveBufferPadding);
                             let ekgOffset = 0;
                             if (isPulsing) {
-                                const dx = x - pulseX;
+                                const dx = wx - pulseX;
                                 const windowHalf = 28;
                                 if (Math.abs(dx) <= windowHalf) {
                                     const norm = dx / windowHalf;
-                                    ekgOffset = getEkgSpike(norm) * flatlineWeight;
-                                    if (ekgOffset > maxEkgOffset) {
-                                        maxEkgOffset = ekgOffset;
-                                        activePeakX = x;
-                                        activePeakY = centerY - ekgOffset;
+                                    const rawSpike = getEkgSpike(norm) * flatlineWeight;
+                                    ekgOffset = rawSpike * (1 - p * p);
+                                    if (rawSpike > maxEkgOffset) {
+                                        maxEkgOffset = rawSpike;
+                                        activePeakIdx = i;
+                                        activePeakWx = wx;
                                     }
                                 }
                             }
-                            const tremor = Math.sin(ekgTime * 10 + x * 0.08) * 0.4 * flatlineWeight;
-                            const y = centerY - ekgOffset + tremor;
-                            if (x === drawStart) wCtx.moveTo(x, y);
-                            else wCtx.lineTo(x, y);
+                            const tremor = Math.sin(ekgTime * 10 + wx * 0.08) * 0.4 * flatlineWeight * (1 - p);
+                            const dispEkg = ekgOffset - tremor;
+                            ekgPtsX[i] = spineX[i] + normXArr[i] * dispEkg;
+                            ekgPtsY[i] = spineY[i] + normYArr[i] * dispEkg;
                         }
-                        
-                        const flatGrad = wCtx.createLinearGradient(0, 0, cssWidth, 0);
-                        flatGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-                        flatGrad.addColorStop(0.18, `hsla(${currentHue1}, 70%, 55%, ${0.25 * flatlineWeight})`);
-                        flatGrad.addColorStop(0.5, `hsla(0, 0%, 100%, ${0.85 * flatlineWeight})`);
-                        flatGrad.addColorStop(0.82, `hsla(${currentHue2}, 70%, 55%, ${0.25 * flatlineWeight})`);
-                        flatGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+                        const ekgWidth = lerp(1.8, lerp(5.0, 3.2, logoEase), globalEase);
+                        if (globalEase > 0.02) {
+                            wCtx.save();
+                            wCtx.lineCap = 'round';
+                            wCtx.lineJoin = 'round';
+                            wCtx.beginPath();
+                            for (let i = 0; i < SAMPLE_COUNT; i++) {
+                                if (i === 0) wCtx.moveTo(ekgPtsX[i], ekgPtsY[i]);
+                                else wCtx.lineTo(ekgPtsX[i], ekgPtsY[i]);
+                            }
+                            const ekgGlowAlpha = 0.16 * globalEase * flatlineWeight;
+                            wCtx.strokeStyle = isGrayscale
+                                ? `rgba(210, 215, 225, ${ekgGlowAlpha.toFixed(3)})`
+                                : `hsla(${currentHue1}, 80%, 58%, ${ekgGlowAlpha.toFixed(3)})`;
+                            wCtx.lineWidth = ekgWidth * 3.0;
+                            wCtx.stroke();
+                            wCtx.restore();
+                        }
+
+                        wCtx.save();
+                        wCtx.lineCap = 'round';
+                        wCtx.lineJoin = 'round';
+                        if (!isMobileCanvas) {
+                            wCtx.shadowColor = accent1;
+                            wCtx.shadowBlur = lerp(10, 18, globalEase);
+                        }
+
+                        wCtx.beginPath();
+                        for (let i = 0; i < SAMPLE_COUNT; i++) {
+                            if (i === 0) wCtx.moveTo(ekgPtsX[i], ekgPtsY[i]);
+                            else wCtx.lineTo(ekgPtsX[i], ekgPtsY[i]);
+                        }
+
+                        const flatGrad = wCtx.createLinearGradient(gx0, gy0, gx1, gy1);
+                        const ekgTipAlpha = 0.92 * tipAlpha * flatlineWeight;
+                        flatGrad.addColorStop(0, `hsla(${isGrayscale ? 0 : currentHue1}, ${isGrayscale ? '0%' : '70%'}, 55%, ${ekgTipAlpha.toFixed(3)})`);
+                        flatGrad.addColorStop(0.18, `hsla(${isGrayscale ? 0 : currentHue1}, ${isGrayscale ? '0%' : '70%'}, 55%, ${(lerp(0.25, 0.92, globalEase) * flatlineWeight).toFixed(3)})`);
+                        flatGrad.addColorStop(0.5, `hsla(0, 0%, 100%, ${(lerp(0.85, 0.98, globalEase) * flatlineWeight).toFixed(3)})`);
+                        flatGrad.addColorStop(0.82, `hsla(${isGrayscale ? 0 : currentHue2}, ${isGrayscale ? '0%' : '70%'}, 55%, ${(lerp(0.25, 0.92, globalEase) * flatlineWeight).toFixed(3)})`);
+                        flatGrad.addColorStop(1, `hsla(${isGrayscale ? 0 : currentHue2}, ${isGrayscale ? '0%' : '70%'}, 55%, ${ekgTipAlpha.toFixed(3)})`);
                         wCtx.strokeStyle = flatGrad;
-                        wCtx.lineWidth = 1.8;
+                        wCtx.lineWidth = ekgWidth;
                         wCtx.stroke();
-                        
-                        if (isPulsing && activePeakX !== null && activePeakX > 0 && activePeakX < cssWidth) {
-                            const fadeZone = cssWidth * 0.18;
-                            const edgeFade = Math.min(1, Math.min(activePeakX, cssWidth - activePeakX) / fadeZone);
+
+                        if (isPulsing && activePeakIdx !== null && activePeakWx > 0 && activePeakWx < anchorWidth) {
+                            const fadeZone = anchorWidth * 0.18;
+                            const edgeFade = Math.min(1, Math.min(activePeakWx, anchorWidth - activePeakWx) / fadeZone);
                             const beadAlpha = edgeFade * flatlineWeight;
                             if (beadAlpha > 0.01) {
                                 wCtx.beginPath();
-                                wCtx.arc(activePeakX, activePeakY, 2.5, 0, Math.PI * 2);
-                                wCtx.fillStyle = `rgba(255, 255, 255, ${beadAlpha})`;
-                                wCtx.shadowColor = `rgba(255, 255, 255, ${beadAlpha})`;
+                                wCtx.arc(ekgPtsX[activePeakIdx], ekgPtsY[activePeakIdx], lerp(2.5, 3.2, globalEase), 0, Math.PI * 2);
+                                wCtx.fillStyle = `rgba(255, 255, 255, ${beadAlpha.toFixed(3)})`;
+                                wCtx.shadowColor = `rgba(255, 255, 255, ${beadAlpha.toFixed(3)})`;
                                 wCtx.shadowBlur = isMobileCanvas ? 0 : 14;
                                 wCtx.fill();
                             }
                         }
                         wCtx.restore();
                     }
-                    
+
+                    // Renderowanie i aktualizacja świetlistych iskier
+                    for (let i = 0; i < MAX_SPARKS; i++) {
+                        const sp = sparks[i];
+                        if (!sp.active) continue;
+                        sp.life += dt;
+                        if (sp.life >= sp.maxLife) {
+                            sp.active = false;
+                            continue;
+                        }
+                        sp.x += sp.vx * dt;
+                        sp.y += sp.vy * dt;
+                        sp.vx *= Math.pow(0.94, fpsScale);
+                        sp.vy *= Math.pow(0.94, fpsScale);
+
+                        const t = sp.life / sp.maxLife;
+                        const alpha = (1 - t) * (1 - t) * 0.85;
+                        const hue = sp.hueType === 1 ? currentHue1 : currentHue2;
+                        wCtx.beginPath();
+                        wCtx.arc(sp.x, sp.y, sp.size * (1 - t * 0.4), 0, Math.PI * 2);
+                        wCtx.fillStyle = isGrayscale
+                            ? `rgba(255, 255, 255, ${alpha.toFixed(3)})`
+                            : `hsla(${hue}, 95%, 78%, ${alpha.toFixed(3)})`;
+                        wCtx.fill();
+                    }
+
+                    wCtx.restore();
                     requestAnimationFrame(renderLiquidWave);
                 }
-                
-                renderLiquidWave();
+
+                requestAnimationFrame(renderLiquidWave);
             }
 
             /* ==========================================================================
@@ -807,9 +1436,9 @@
             /* ==========================================================================
                3D TILT EFFECT
                ========================================================================== */
-            const tiltCards = document.querySelectorAll('.tilt-card');
             tiltCards.forEach(card => {
                 card.addEventListener('mousemove', (e) => {
+                    if (isSMode) return;
                     const rect = card.getBoundingClientRect();
                     const x = e.clientX - rect.left;
                     const y = e.clientY - rect.top;
@@ -854,10 +1483,29 @@
                 if (!card || !cover || !title || !artist || !statusText || !eqIcon || !progressBar) return;
                 
                 if (track.title) {
+                    const incomingTempo = (typeof track.tempo === 'number' && track.tempo >= 40 && track.tempo <= 240)
+                        ? track.tempo
+                        : null;
+                    const incomingEnergy = (typeof track.energy === 'number' && track.energy >= 0 && track.energy <= 1)
+                        ? track.energy
+                        : null;
+
                     if (track.id && track.id !== lastTrackId) {
                         lastTrackId = track.id;
-                        currentBpm = track.tempo || 120;
-                        const speedMultiplier = Math.max(0.45, Math.min(1.8, 120 / currentBpm));
+                        targetBpm = incomingTempo || 120;
+                        currentBpm = targetBpm;
+                        targetEnergy = incomingEnergy !== null ? incomingEnergy : 0.65;
+                        if (track.isPlaying && typeof track.progressMs === 'number') {
+                            pendingBeatSeedMs = track.progressMs;
+                        }
+                        const speedMultiplier = Math.max(0.45, Math.min(1.8, 120 / targetBpm));
+                        document.documentElement.style.setProperty('--bpm-speed-mult', speedMultiplier.toFixed(2));
+                    } else if (incomingTempo !== null) {
+                        targetBpm = incomingTempo;
+                        if (incomingEnergy !== null) {
+                            targetEnergy = incomingEnergy;
+                        }
+                        const speedMultiplier = Math.max(0.45, Math.min(1.8, 120 / targetBpm));
                         document.documentElement.style.setProperty('--bpm-speed-mult', speedMultiplier.toFixed(2));
                     }
                     if (cover.dataset.rawSrc !== track.albumImageUrl) {
@@ -926,7 +1574,10 @@
                     setTimeout(() => { eqIcon.style.display = 'none'; }, 300);
                     progressBar.style.width = '0%';
                     syncDurationMs = 0;
+                    lastTrackId = null;
                     currentBpm = 120;
+                    targetBpm = 120;
+                    targetEnergy = 0.65;
                     document.documentElement.style.setProperty('--bpm-speed-mult', '1');
                     isMusicActive = false;
                     
