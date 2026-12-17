@@ -1,4 +1,4 @@
-<!-- version: 4.4 (Live BPM Sync, Living "S" Logo Ascension & Beat Strobe) -->
+<!-- version: 4.6 (Drawn "Skawicki" Wordmark Reveal, 3s Strobe Fade & Fast BPM Sync) -->
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -409,6 +409,8 @@
             let sMorphRaw = 0;
             let sHoldElapsed = 0;
             let sLogoRaw = 0;
+            let sStrobeElapsed = 0;
+            let sWordRaw = 0;
             let lastModeToggleTime = 0;
             const hideableUiElements = Array.from(document.querySelectorAll('.ui-hide-item'));
             const tiltCards = document.querySelectorAll('.tilt-card');
@@ -420,6 +422,10 @@
 
                 isSMode = active;
                 sMorphTarget = active ? 1 : 0;
+                sStrobeElapsed = 0;
+                if (active) {
+                    sWordRaw = 0;
+                }
                 lastModeToggleTime = now;
 
                 document.documentElement.classList.toggle('s-mode', active);
@@ -836,6 +842,140 @@
                     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
                 }
 
+                function easeOutCubic(t) {
+                    return 1 - Math.pow(1 - t, 3);
+                }
+
+                function lineSegment(p0, p1) {
+                    return [
+                        p0,
+                        [lerp(p0[0], p1[0], 1 / 3), lerp(p0[1], p1[1], 1 / 3)],
+                        [lerp(p0[0], p1[0], 2 / 3), lerp(p0[1], p1[1], 2 / 3)],
+                        p1
+                    ];
+                }
+
+                function buildEllipseArcSegments(cx, cy, rx, ry, startAngle, endAngle, pieces) {
+                    const segs = [];
+                    const step = (endAngle - startAngle) / pieces;
+                    const alpha = (4 / 3) * Math.tan(step / 4);
+                    for (let i = 0; i < pieces; i++) {
+                        const t0 = startAngle + i * step;
+                        const t1 = startAngle + (i + 1) * step;
+                        const p0 = [cx + rx * Math.cos(t0), cy + ry * Math.sin(t0)];
+                        const p3 = [cx + rx * Math.cos(t1), cy + ry * Math.sin(t1)];
+                        const p1 = [p0[0] - alpha * rx * Math.sin(t0), p0[1] + alpha * ry * Math.cos(t0)];
+                        const p2 = [p3[0] + alpha * rx * Math.sin(t1), p3[1] - alpha * ry * Math.cos(t1)];
+                        segs.push([p0, p1, p2, p3]);
+                    }
+                    return segs;
+                }
+
+                function sampleStrokeLut(segments, sampleCount) {
+                    const raw = [];
+                    const stepsPerSeg = 28;
+                    for (let s = 0; s < segments.length; s++) {
+                        const [p0, p1, p2, p3] = segments[s];
+                        const startStep = s === 0 ? 0 : 1;
+                        for (let k = startStep; k <= stepsPerSeg; k++) {
+                            const pt = evalCubicBezier(p0, p1, p2, p3, k / stepsPerSeg);
+                            raw.push({ x: pt[0], y: pt[1], len: 0 });
+                        }
+                    }
+                    let totalLen = 0;
+                    for (let i = 1; i < raw.length; i++) {
+                        totalLen += Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y);
+                        raw[i].len = totalLen;
+                    }
+                    const pts = [];
+                    let rawIdx = 0;
+                    for (let i = 0; i < sampleCount; i++) {
+                        const u = i / (sampleCount - 1);
+                        const targetLen = u * totalLen;
+                        while (rawIdx < raw.length - 2 && raw[rawIdx + 1].len < targetLen) {
+                            rawIdx++;
+                        }
+                        const a = raw[rawIdx];
+                        const b = raw[rawIdx + 1];
+                        const segLen = b.len - a.len;
+                        const frac = segLen > 1e-6 ? (targetLen - a.len) / segLen : 0;
+                        pts.push({
+                            x: a.x + (b.x - a.x) * frac,
+                            y: a.y + (b.y - a.y) * frac,
+                            nx: 0,
+                            ny: -1,
+                            u
+                        });
+                    }
+                    for (let i = 0; i < pts.length; i++) {
+                        const prev = i > 0 ? i - 1 : 0;
+                        const next = i < pts.length - 1 ? i + 1 : pts.length - 1;
+                        const tx = pts[next].x - pts[prev].x;
+                        const ty = pts[next].y - pts[prev].y;
+                        const len = Math.hypot(tx, ty) || 1;
+                        pts[i].nx = ty / len;
+                        pts[i].ny = -tx / len;
+                    }
+                    return { pts, len: totalLen };
+                }
+
+                const S_ORIGIN_X = 0.32;
+                const WORD_TOTAL_WIDTH = 4.55;
+                const K_STROKES = [
+                    { segs: [lineSegment([0.04, -0.50], [0.04, 0.50])], count: 28 },
+                    { segs: [lineSegment([0.45, -0.12], [0.05, 0.23])], count: 20 },
+                    { segs: [lineSegment([0.19, 0.11], [0.47, 0.50])], count: 20 }
+                ];
+                const I_STROKES = [
+                    { segs: [lineSegment([0.07, -0.12], [0.07, 0.50])], count: 22 }
+                ];
+                const KAWICKI_GLYPHS = [
+                    { xOffset: 0.79, strokes: K_STROKES },
+                    {
+                        xOffset: 1.37,
+                        strokes: [
+                            { segs: buildEllipseArcSegments(0.26, 0.19, 0.24, 0.31, 0, -Math.PI * 2, 4), count: 52 },
+                            { segs: [lineSegment([0.50, -0.12], [0.50, 0.50])], count: 22 }
+                        ]
+                    },
+                    {
+                        xOffset: 2.04,
+                        strokes: [
+                            {
+                                segs: [
+                                    lineSegment([0.02, -0.12], [0.21, 0.50]),
+                                    lineSegment([0.21, 0.50], [0.39, -0.06]),
+                                    lineSegment([0.39, -0.06], [0.57, 0.50]),
+                                    lineSegment([0.57, 0.50], [0.76, -0.12])
+                                ],
+                                count: 64
+                            }
+                        ]
+                    },
+                    { xOffset: 2.94, strokes: I_STROKES, dot: { x: 0.07, y: -0.34 } },
+                    {
+                        xOffset: 3.20,
+                        strokes: [
+                            { segs: buildEllipseArcSegments(0.27, 0.19, 0.25, 0.31, -42 * Math.PI / 180, -318 * Math.PI / 180, 4), count: 48 }
+                        ]
+                    },
+                    { xOffset: 3.83, strokes: K_STROKES },
+                    { xOffset: 4.41, strokes: I_STROKES, dot: { x: 0.07, y: -0.34 } }
+                ];
+
+                const KAWICKI_LUTS = KAWICKI_GLYPHS.map((glyph) => {
+                    const sampled = glyph.strokes.map((st) => sampleStrokeLut(st.segs, st.count));
+                    const totalLen = sampled.reduce((acc, s) => acc + s.len, 0) || 1;
+                    let accLen = 0;
+                    const strokes = sampled.map((s) => {
+                        const sStart = accLen / totalLen;
+                        accLen += s.len;
+                        const sEnd = accLen / totalLen;
+                        return { pts: s.pts, sStart, sEnd };
+                    });
+                    return { xOffset: glyph.xOffset, strokes, dot: glyph.dot || null };
+                });
+
                 let wavePhase1 = 0;
                 let wavePhase2 = 0;
                 let wavePhase3 = 0;
@@ -925,10 +1065,16 @@
                             if (sHoldElapsed >= holdDur) {
                                 const logoRhythm = currentAmp > 0.05 ? (0.85 + 0.35 * beatKick) : 1.0;
                                 sLogoRaw = Math.min(1, sLogoRaw + (morphDt / logoDur) * logoRhythm);
+                                if (sLogoRaw >= 0.22) {
+                                    const wordRhythm = currentAmp > 0.05 ? (0.85 + 0.35 * beatKick) : 1.0;
+                                    sWordRaw = Math.min(1, sWordRaw + (morphDt / 1.15) * wordRhythm);
+                                }
                             }
                         }
                     } else {
                         sHoldElapsed = 0;
+                        sStrobeElapsed = 0;
+                        sWordRaw = Math.max(0, sWordRaw - morphDt / 0.38);
                         sLogoRaw = Math.max(0, sLogoRaw - morphDt / 0.65);
                         sMorphRaw = Math.max(0, sMorphRaw - (morphDt / morphDur) * 1.35);
                     }
@@ -956,19 +1102,31 @@
                     }
 
                     const globalEase = easeInOutCubic(sMorphRaw);
+                    if (sMorphTarget === 1 && globalEase > 0.12 && currentAmp > 0.05) {
+                        sStrobeElapsed += morphDt;
+                    }
                     const logoEase = easeInOutCubic(sLogoRaw);
+                    const wordEase = easeInOutCubic(sWordRaw);
                     const vpCx = vpWidth / 2;
                     const vpCy = vpHeight / 2;
                     const fullSSize = Math.min(vpHeight * 0.62, Math.max(150, Math.min(vpHeight * 0.42, vpWidth * 0.62, 280)));
-                    const logoSSize = fullSSize * 0.5;
+                    const maxLogoForWidth = (vpWidth * 0.86) / WORD_TOTAL_WIDTH;
+                    const logoSSize = Math.min(fullSSize * 0.5, maxLogoForWidth);
                     const sSize = lerp(fullSSize, logoSSize, logoEase);
-                    const sCenterX = vpCx;
+
+                    const wordLeftAtLogo = vpCx - (WORD_TOTAL_WIDTH * logoSSize) / 2;
+                    const sTargetLogoX = wordLeftAtLogo + S_ORIGIN_X * logoSSize;
+                    const sCenterX = lerp(vpCx, sTargetLogoX, logoEase);
                     const logoTargetCy = Math.max(logoSSize * 0.68, vpHeight / 3);
                     const sCenterY = lerp(vpCy, logoTargetCy, logoEase);
 
+                    const wordOriginX = sCenterX - S_ORIGIN_X * sSize;
+                    const wordOriginY = sCenterY;
+                    const wordRightX = wordOriginX + WORD_TOTAL_WIDTH * sSize;
+
                     const energyMult = 0.78 + currentEnergy * 0.45;
                     const sScale = 1 + (0.052 * beatKick + 0.018 * beatPulse) * globalEase * energyMult;
-                    const sTilt = Math.sin(beatPhase * Math.PI) * 0.032 * currentAmp * globalEase;
+                    const sTilt = Math.sin(beatPhase * Math.PI) * 0.032 * currentAmp * globalEase * (1 - 0.65 * wordEase);
                     const cosTilt = Math.cos(sTilt);
                     const sinTilt = Math.sin(sTilt);
                     const stagger = 0.26;
@@ -1010,10 +1168,14 @@
 
                     const accent1 = isGrayscale ? 'hsl(0, 0%, 70%)' : `hsl(${currentHue1}, 85%, 60%)`;
                     const accent2 = isGrayscale ? 'hsl(0, 0%, 55%)' : `hsl(${currentHue2}, 85%, 60%)`;
-                    const gx0 = lerp(anchorLeft, sCenterX - sSize * 0.36, globalEase);
-                    const gy0 = lerp(anchorCenterY, sCenterY + sSize * 0.52, globalEase);
-                    const gx1 = lerp(anchorLeft + anchorWidth, sCenterX + sSize * 0.36, globalEase);
-                    const gy1 = lerp(anchorCenterY, sCenterY - sSize * 0.52, globalEase);
+                    const sGradX0 = lerp(sCenterX - sSize * 0.36, wordOriginX, wordEase);
+                    const sGradY0 = lerp(sCenterY + sSize * 0.52, wordOriginY, wordEase);
+                    const sGradX1 = lerp(sCenterX + sSize * 0.36, wordRightX, wordEase);
+                    const sGradY1 = lerp(sCenterY - sSize * 0.52, wordOriginY, wordEase);
+                    const gx0 = lerp(anchorLeft, sGradX0, globalEase);
+                    const gy0 = lerp(anchorCenterY, sGradY0, globalEase);
+                    const gx1 = lerp(anchorLeft + anchorWidth, sGradX1, globalEase);
+                    const gy1 = lerp(anchorCenterY, sGradY1, globalEase);
                     const tipAlpha = globalEase;
                     const sizeRatio = sSize / 260;
 
@@ -1033,48 +1195,54 @@
                                 const haloHue2 = isGrayscale ? 0 : currentHue2;
                                 const haloSat = isGrayscale ? '0%' : '85%';
 
-                                const rHalo = sSize * (0.92 + 0.14 * beatPulse);
+                                const haloCx = lerp(sCenterX, vpCx, wordEase * 0.65);
+                                const rHalo = sSize * (0.92 + 0.14 * beatPulse + 0.45 * wordEase);
                                 const persistentAlpha = (0.07 + 0.05 * beatPulse) * strobeVis;
-                                const haloGrad = wCtx.createRadialGradient(sCenterX, sCenterY, 0, sCenterX, sCenterY, rHalo);
+                                const haloGrad = wCtx.createRadialGradient(haloCx, sCenterY, 0, haloCx, sCenterY, rHalo);
                                 haloGrad.addColorStop(0, `hsla(${haloHue1}, ${haloSat}, 64%, ${persistentAlpha.toFixed(3)})`);
                                 haloGrad.addColorStop(0.55, `hsla(${haloHue2}, ${haloSat}, 56%, ${(persistentAlpha * 0.42).toFixed(3)})`);
                                 haloGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
                                 wCtx.fillStyle = haloGrad;
                                 wCtx.beginPath();
-                                wCtx.arc(sCenterX, sCenterY, rHalo, 0, Math.PI * 2);
+                                wCtx.arc(haloCx, sCenterY, rHalo, 0, Math.PI * 2);
                                 wCtx.fill();
 
-                                if (strobeHit > 0.01) {
-                                    const rFlash = sSize * (0.95 + 0.48 * strobeHit);
-                                    const flashStrength = strobeHit * energyMult * strobeVis;
-                                    const flashGrad = wCtx.createRadialGradient(sCenterX, sCenterY, 0, sCenterX, sCenterY, rFlash);
-                                    flashGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(0.42, 0.28 * flashStrength).toFixed(3)})`);
-                                    flashGrad.addColorStop(0.28, `hsla(${haloHue1}, ${isGrayscale ? '0%' : '90%'}, 76%, ${Math.min(0.35, 0.22 * flashStrength).toFixed(3)})`);
-                                    flashGrad.addColorStop(0.62, `hsla(${haloHue2}, ${haloSat}, 60%, ${Math.min(0.18, 0.08 * flashStrength).toFixed(3)})`);
-                                    flashGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-                                    wCtx.fillStyle = flashGrad;
-                                    wCtx.beginPath();
-                                    wCtx.arc(sCenterX, sCenterY, rFlash, 0, Math.PI * 2);
-                                    wCtx.fill();
-                                }
+                                const fadeProg = clamp01((sStrobeElapsed - 3.0) / 1.5);
+                                const strobeFade = 1 - fadeProg * fadeProg * (3 - 2 * fadeProg);
 
-                                if (beatFrac < 0.62) {
-                                    const ringProg = beatFrac / 0.62;
-                                    const ringEase = 1 - Math.pow(1 - ringProg, 2.5);
-                                    const ringRadius = sSize * (0.46 + 0.92 * ringEase);
-                                    const ringAlpha = Math.pow(1 - ringProg, 2.0) * 0.30 * strobeVis * energyMult;
-                                    if (ringAlpha > 0.005) {
+                                if (strobeFade > 0.005) {
+                                    if (strobeHit > 0.01) {
+                                        const rFlash = sSize * (0.95 + 0.48 * strobeHit);
+                                        const flashStrength = strobeHit * energyMult * strobeVis * strobeFade;
+                                        const flashGrad = wCtx.createRadialGradient(sCenterX, sCenterY, 0, sCenterX, sCenterY, rFlash);
+                                        flashGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(0.42, 0.28 * flashStrength).toFixed(3)})`);
+                                        flashGrad.addColorStop(0.28, `hsla(${haloHue1}, ${isGrayscale ? '0%' : '90%'}, 76%, ${Math.min(0.35, 0.22 * flashStrength).toFixed(3)})`);
+                                        flashGrad.addColorStop(0.62, `hsla(${haloHue2}, ${haloSat}, 60%, ${Math.min(0.18, 0.08 * flashStrength).toFixed(3)})`);
+                                        flashGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                                        wCtx.fillStyle = flashGrad;
                                         wCtx.beginPath();
-                                        wCtx.arc(sCenterX, sCenterY, ringRadius, 0, Math.PI * 2);
-                                        wCtx.strokeStyle = `hsla(${haloHue1}, ${isGrayscale ? '0%' : '90%'}, 74%, ${(ringAlpha * 0.45).toFixed(3)})`;
-                                        wCtx.lineWidth = lerp(8, 2, ringProg) * Math.max(0.65, sizeRatio);
-                                        wCtx.stroke();
+                                        wCtx.arc(sCenterX, sCenterY, rFlash, 0, Math.PI * 2);
+                                        wCtx.fill();
+                                    }
 
-                                        wCtx.beginPath();
-                                        wCtx.arc(sCenterX, sCenterY, ringRadius, 0, Math.PI * 2);
-                                        wCtx.strokeStyle = `rgba(255, 255, 255, ${ringAlpha.toFixed(3)})`;
-                                        wCtx.lineWidth = lerp(2.2, 0.8, ringProg) * Math.max(0.7, sizeRatio);
-                                        wCtx.stroke();
+                                    if (beatFrac < 0.62) {
+                                        const ringProg = beatFrac / 0.62;
+                                        const ringEase = 1 - Math.pow(1 - ringProg, 2.5);
+                                        const ringRadius = sSize * (0.46 + 0.92 * ringEase);
+                                        const ringAlpha = Math.pow(1 - ringProg, 2.0) * 0.30 * strobeVis * energyMult * strobeFade;
+                                        if (ringAlpha > 0.005) {
+                                            wCtx.beginPath();
+                                            wCtx.arc(sCenterX, sCenterY, ringRadius, 0, Math.PI * 2);
+                                            wCtx.strokeStyle = `hsla(${haloHue1}, ${isGrayscale ? '0%' : '90%'}, 74%, ${(ringAlpha * 0.45).toFixed(3)})`;
+                                            wCtx.lineWidth = lerp(8, 2, ringProg) * Math.max(0.65, sizeRatio);
+                                            wCtx.stroke();
+
+                                            wCtx.beginPath();
+                                            wCtx.arc(sCenterX, sCenterY, ringRadius, 0, Math.PI * 2);
+                                            wCtx.strokeStyle = `rgba(255, 255, 255, ${ringAlpha.toFixed(3)})`;
+                                            wCtx.lineWidth = lerp(2.2, 0.8, ringProg) * Math.max(0.7, sizeRatio);
+                                            wCtx.stroke();
+                                        }
                                     }
                                 }
 
@@ -1160,7 +1328,7 @@
                         }
 
                         const fullCoreW = Math.max(5.5, Math.min(7.5, fullSSize * 0.026));
-                        const logoCoreW = Math.max(3.6, Math.min(4.8, fullCoreW * 0.65));
+                        const logoCoreW = Math.max(2.6, Math.min(4.6, logoSSize * 0.032));
                         const coreWidth = lerp(2.8, lerp(fullCoreW, logoCoreW, logoEase), globalEase);
                         const coreFade = Math.min(1, currentAmp * 2.5);
 
@@ -1269,7 +1437,8 @@
                             ekgPtsY[i] = spineY[i] + normYArr[i] * dispEkg;
                         }
 
-                        const ekgWidth = lerp(1.8, lerp(5.0, 3.2, logoEase), globalEase);
+                        const ekgLogoW = Math.max(2.3, Math.min(3.8, logoSSize * 0.028));
+                        const ekgWidth = lerp(1.8, lerp(5.0, ekgLogoW, logoEase), globalEase);
                         if (globalEase > 0.02) {
                             wCtx.save();
                             wCtx.lineCap = 'round';
@@ -1327,6 +1496,181 @@
                             }
                         }
                         wCtx.restore();
+                    }
+
+                    // Rysowanie napisu "kawicki" po prawej stronie logotypu "S" w spójnym stylu neonowych wstęg
+                    if (sWordRaw > 0.005) {
+                        const activeLogoW = Math.max(2.6, Math.min(4.6, logoSSize * 0.032));
+                        const idleLogoW = Math.max(2.3, Math.min(3.8, logoSSize * 0.028));
+                        const wordCoreW = lerp(idleLogoW, activeLogoW, currentAmp) * 0.92;
+                        const wordScale = 1 + (0.022 * beatKick + 0.008 * beatPulse) * energyMult * currentAmp;
+                        const wordActivityMult = lerp(0.88, 1.0, Math.min(1, currentAmp * 2.5));
+
+                        const wordGrad = wCtx.createLinearGradient(wordOriginX, wordOriginY, wordRightX, wordOriginY);
+                        const wordMidStop = clamp01(0.5 + Math.sin(beatPhase * Math.PI * 0.5) * 0.14);
+                        wordGrad.addColorStop(0, accent1);
+                        wordGrad.addColorStop(wordMidStop, '#ffffff');
+                        wordGrad.addColorStop(1, accent2);
+
+                        for (let gIdx = 0; gIdx < KAWICKI_LUTS.length; gIdx++) {
+                            const g = KAWICKI_LUTS[gIdx];
+                            const gStart = gIdx * 0.10;
+                            const gDur = 0.38;
+                            const gRaw = clamp01((sWordRaw - gStart) / gDur);
+                            const gProg = easeOutCubic(gRaw);
+                            if (gProg <= 0.002) continue;
+
+                            const gAlpha = Math.min(1, gRaw * 4.5) * wordActivityMult;
+                            const slideX = (1 - gProg) * -8 * sizeRatio;
+
+                            for (let sIdx = 0; sIdx < g.strokes.length; sIdx++) {
+                                const st = g.strokes[sIdx];
+                                const drawFrac = clamp01((gProg - st.sStart) / Math.max(0.001, st.sEnd - st.sStart));
+                                if (drawFrac <= 0.002) continue;
+
+                                const pts = st.pts;
+                                const exactEnd = drawFrac * (pts.length - 1);
+                                const lastIdx = Math.floor(exactEnd);
+                                const subFrac = exactEnd - lastIdx;
+
+                                const tipPt = lastIdx < pts.length - 1
+                                    ? {
+                                        x: lerp(pts[lastIdx].x, pts[lastIdx + 1].x, subFrac),
+                                        y: lerp(pts[lastIdx].y, pts[lastIdx + 1].y, subFrac),
+                                        nx: lerp(pts[lastIdx].nx, pts[lastIdx + 1].nx, subFrac),
+                                        ny: lerp(pts[lastIdx].ny, pts[lastIdx + 1].ny, subFrac),
+                                        u: lerp(pts[lastIdx].u, pts[lastIdx + 1].u, subFrac)
+                                    }
+                                    : pts[pts.length - 1];
+
+                                const tipWaveDisp = Math.sin(tipPt.u * Math.PI * 3.2 - wavePhase1 * 1.2 + gIdx) * 1.15 * (0.65 + 0.75 * beatKick) * sizeRatio * energyMult * currentAmp * Math.sin(tipPt.u * Math.PI);
+                                const tipX = vpCx + (wordOriginX + (g.xOffset + tipPt.x) * sSize + slideX - vpCx) * wordScale + tipPt.nx * tipWaveDisp;
+                                const tipY = wordOriginY + tipPt.y * sSize * wordScale + tipPt.ny * tipWaveDisp;
+
+                                // Subtelna żywa wstęga akcentu 2 na literze
+                                if (currentAmp > 0.02) {
+                                    wCtx.save();
+                                    wCtx.globalAlpha = anchorOpacity * gAlpha * 0.42 * currentAmp;
+                                    wCtx.lineCap = 'round';
+                                    wCtx.lineJoin = 'round';
+                                    wCtx.beginPath();
+                                    for (let j = 0; j <= lastIdx; j++) {
+                                        const pt = pts[j];
+                                        const auraDisp = Math.sin(pt.u * Math.PI * 4.2 + wavePhase2 * 1.45 + gIdx * 1.3) * 3.4 * (0.6 + 0.85 * beatKick) * sizeRatio * energyMult * currentAmp * (Math.sin(pt.u * Math.PI) ** 0.6);
+                                        const px = vpCx + (wordOriginX + (g.xOffset + pt.x) * sSize + slideX - vpCx) * wordScale + pt.nx * auraDisp;
+                                        const py = wordOriginY + pt.y * sSize * wordScale + pt.ny * auraDisp;
+                                        if (j === 0) wCtx.moveTo(px, py);
+                                        else wCtx.lineTo(px, py);
+                                    }
+                                    if (lastIdx < pts.length - 1 && subFrac > 0.001) {
+                                        const tipAura = Math.sin(tipPt.u * Math.PI * 4.2 + wavePhase2 * 1.45 + gIdx * 1.3) * 3.4 * (0.6 + 0.85 * beatKick) * sizeRatio * energyMult * currentAmp * (Math.sin(tipPt.u * Math.PI) ** 0.6);
+                                        wCtx.lineTo(
+                                            vpCx + (wordOriginX + (g.xOffset + tipPt.x) * sSize + slideX - vpCx) * wordScale + tipPt.nx * tipAura,
+                                            wordOriginY + tipPt.y * sSize * wordScale + tipPt.ny * tipAura
+                                        );
+                                    }
+                                    wCtx.strokeStyle = accent2;
+                                    wCtx.lineWidth = wordCoreW * 0.52;
+                                    wCtx.stroke();
+                                    wCtx.restore();
+                                }
+
+                                // Podświetlenie pod spodem (neon glow również na mobile)
+                                wCtx.save();
+                                wCtx.globalAlpha = anchorOpacity * gAlpha;
+                                wCtx.lineCap = 'round';
+                                wCtx.lineJoin = 'round';
+                                wCtx.beginPath();
+                                for (let j = 0; j <= lastIdx; j++) {
+                                    const pt = pts[j];
+                                    const d1 = Math.sin(pt.u * Math.PI * 3.2 - wavePhase1 * 1.2 + gIdx) * 1.15 * (0.65 + 0.75 * beatKick) * sizeRatio * energyMult * currentAmp * Math.sin(pt.u * Math.PI);
+                                    const px = vpCx + (wordOriginX + (g.xOffset + pt.x) * sSize + slideX - vpCx) * wordScale + pt.nx * d1;
+                                    const py = wordOriginY + pt.y * sSize * wordScale + pt.ny * d1;
+                                    if (j === 0) wCtx.moveTo(px, py);
+                                    else wCtx.lineTo(px, py);
+                                }
+                                if (lastIdx < pts.length - 1 && subFrac > 0.001) {
+                                    wCtx.lineTo(tipX, tipY);
+                                }
+                                const wGlowAlpha = 0.16 + 0.12 * beatKick;
+                                wCtx.strokeStyle = isGrayscale
+                                    ? `rgba(220, 225, 235, ${wGlowAlpha.toFixed(3)})`
+                                    : `hsla(${currentHue1}, 90%, 62%, ${wGlowAlpha.toFixed(3)})`;
+                                wCtx.lineWidth = wordCoreW * 2.9;
+                                wCtx.stroke();
+                                wCtx.restore();
+
+                                // Główny rysowany kontur litery
+                                wCtx.save();
+                                wCtx.globalAlpha = anchorOpacity * gAlpha;
+                                wCtx.lineCap = 'round';
+                                wCtx.lineJoin = 'round';
+                                if (!isMobileCanvas) {
+                                    wCtx.shadowColor = accent1;
+                                    wCtx.shadowBlur = 16 + 6 * beatKick;
+                                }
+                                wCtx.beginPath();
+                                for (let j = 0; j <= lastIdx; j++) {
+                                    const pt = pts[j];
+                                    const d1 = Math.sin(pt.u * Math.PI * 3.2 - wavePhase1 * 1.2 + gIdx) * 1.15 * (0.65 + 0.75 * beatKick) * sizeRatio * energyMult * currentAmp * Math.sin(pt.u * Math.PI);
+                                    const px = vpCx + (wordOriginX + (g.xOffset + pt.x) * sSize + slideX - vpCx) * wordScale + pt.nx * d1;
+                                    const py = wordOriginY + pt.y * sSize * wordScale + pt.ny * d1;
+                                    if (j === 0) wCtx.moveTo(px, py);
+                                    else wCtx.lineTo(px, py);
+                                }
+                                if (lastIdx < pts.length - 1 && subFrac > 0.001) {
+                                    wCtx.lineTo(tipX, tipY);
+                                }
+                                wCtx.strokeStyle = wordGrad;
+                                wCtx.lineWidth = wordCoreW;
+                                wCtx.stroke();
+
+                                // Świetlista iskra pióra rysującego literę
+                                if (drawFrac > 0.03 && drawFrac < 0.97) {
+                                    const tipGlow = Math.sin(drawFrac * Math.PI) * 0.95;
+                                    wCtx.beginPath();
+                                    wCtx.arc(tipX, tipY, wordCoreW * 0.85, 0, Math.PI * 2);
+                                    wCtx.fillStyle = `rgba(255, 255, 255, ${tipGlow.toFixed(3)})`;
+                                    wCtx.shadowColor = '#ffffff';
+                                    wCtx.shadowBlur = isMobileCanvas ? 0 : 14;
+                                    wCtx.fill();
+
+                                    if (Math.random() < 0.28) {
+                                        spawnSpark(tipX, tipY, tipPt.nx, tipPt.ny, 0.75);
+                                    }
+                                }
+                                wCtx.restore();
+                            }
+
+                            if (g.dot) {
+                                const dotRaw = clamp01((gProg - 0.68) / 0.32);
+                                if (dotRaw > 0.01) {
+                                    const dotEase = easeOutCubic(dotRaw);
+                                    const dotX = vpCx + (wordOriginX + (g.xOffset + g.dot.x) * sSize + slideX - vpCx) * wordScale;
+                                    const dotY = wordOriginY + g.dot.y * sSize * wordScale;
+                                    const dotR = wordCoreW * 0.64 * dotEase;
+
+                                    wCtx.save();
+                                    wCtx.globalAlpha = anchorOpacity * gAlpha;
+                                    wCtx.beginPath();
+                                    wCtx.arc(dotX, dotY, dotR * 2.4, 0, Math.PI * 2);
+                                    wCtx.fillStyle = isGrayscale
+                                        ? 'rgba(220, 225, 235, 0.22)'
+                                        : `hsla(${currentHue2}, 90%, 64%, 0.24)`;
+                                    wCtx.fill();
+
+                                    wCtx.beginPath();
+                                    wCtx.arc(dotX, dotY, dotR, 0, Math.PI * 2);
+                                    wCtx.fillStyle = wordGrad;
+                                    if (!isMobileCanvas) {
+                                        wCtx.shadowColor = accent2;
+                                        wCtx.shadowBlur = 14;
+                                    }
+                                    wCtx.fill();
+                                    wCtx.restore();
+                                }
+                            }
+                        }
                     }
 
                     // Renderowanie i aktualizacja świetlistych iskier
@@ -1470,122 +1814,129 @@
                 }
             }
 
+            let isUpdatingSpotify = false;
             async function updateSpotifyCard() {
-                const track = await getSpotifyStatus();
-                const card = document.getElementById('spotify-card');
-                const cover = document.getElementById('spotify-cover');
-                const title = document.getElementById('spotify-title');
-                const artist = document.getElementById('spotify-artist');
-                const statusText = document.getElementById('spotify-status-text');
-                const eqIcon = document.getElementById('eq-icon');
-                const progressBar = document.getElementById('spotify-progress');
-                
-                if (!card || !cover || !title || !artist || !statusText || !eqIcon || !progressBar) return;
-                
-                if (track.title) {
-                    const incomingTempo = (typeof track.tempo === 'number' && track.tempo >= 40 && track.tempo <= 240)
-                        ? track.tempo
-                        : null;
-                    const incomingEnergy = (typeof track.energy === 'number' && track.energy >= 0 && track.energy <= 1)
-                        ? track.energy
-                        : null;
+                if (isUpdatingSpotify) return;
+                isUpdatingSpotify = true;
+                try {
+                    const track = await getSpotifyStatus();
+                    const card = document.getElementById('spotify-card');
+                    const cover = document.getElementById('spotify-cover');
+                    const title = document.getElementById('spotify-title');
+                    const artist = document.getElementById('spotify-artist');
+                    const statusText = document.getElementById('spotify-status-text');
+                    const eqIcon = document.getElementById('eq-icon');
+                    const progressBar = document.getElementById('spotify-progress');
+                    
+                    if (!card || !cover || !title || !artist || !statusText || !eqIcon || !progressBar) return;
+                    
+                    if (track.title) {
+                        const incomingTempo = (typeof track.tempo === 'number' && track.tempo >= 40 && track.tempo <= 240)
+                            ? track.tempo
+                            : null;
+                        const incomingEnergy = (typeof track.energy === 'number' && track.energy >= 0 && track.energy <= 1)
+                            ? track.energy
+                            : null;
 
-                    if (track.id && track.id !== lastTrackId) {
-                        lastTrackId = track.id;
-                        targetBpm = incomingTempo || 120;
-                        currentBpm = targetBpm;
-                        targetEnergy = incomingEnergy !== null ? incomingEnergy : 0.65;
-                        if (track.isPlaying && typeof track.progressMs === 'number') {
-                            pendingBeatSeedMs = track.progressMs;
+                        if (track.id && track.id !== lastTrackId) {
+                            lastTrackId = track.id;
+                            targetBpm = incomingTempo || 120;
+                            currentBpm = targetBpm;
+                            targetEnergy = incomingEnergy !== null ? incomingEnergy : 0.65;
+                            if (track.isPlaying && typeof track.progressMs === 'number') {
+                                pendingBeatSeedMs = track.progressMs;
+                            }
+                            const speedMultiplier = Math.max(0.45, Math.min(1.8, 120 / targetBpm));
+                            document.documentElement.style.setProperty('--bpm-speed-mult', speedMultiplier.toFixed(2));
+                        } else if (incomingTempo !== null) {
+                            targetBpm = incomingTempo;
+                            if (incomingEnergy !== null) {
+                                targetEnergy = incomingEnergy;
+                            }
+                            const speedMultiplier = Math.max(0.45, Math.min(1.8, 120 / targetBpm));
+                            document.documentElement.style.setProperty('--bpm-speed-mult', speedMultiplier.toFixed(2));
                         }
-                        const speedMultiplier = Math.max(0.45, Math.min(1.8, 120 / targetBpm));
-                        document.documentElement.style.setProperty('--bpm-speed-mult', speedMultiplier.toFixed(2));
-                    } else if (incomingTempo !== null) {
-                        targetBpm = incomingTempo;
-                        if (incomingEnergy !== null) {
-                            targetEnergy = incomingEnergy;
-                        }
-                        const speedMultiplier = Math.max(0.45, Math.min(1.8, 120 / targetBpm));
-                        document.documentElement.style.setProperty('--bpm-speed-mult', speedMultiplier.toFixed(2));
-                    }
-                    if (cover.dataset.rawSrc !== track.albumImageUrl) {
-                        cover.dataset.rawSrc = track.albumImageUrl;
-                        cover.src = track.albumImageUrl;
-                        
-                        if (currentBgUrl !== track.albumImageUrl) {
-                            currentBgUrl = track.albumImageUrl;
-                            const nextBuffer = activeBgBuffer === 1 ? 2 : 1;
-                            const bgNext = document.getElementById(`spotify-bg-${nextBuffer}`);
-                            const bgCurrent = document.getElementById(`spotify-bg-${activeBgBuffer}`);
+                        if (cover.dataset.rawSrc !== track.albumImageUrl) {
+                            cover.dataset.rawSrc = track.albumImageUrl;
+                            cover.src = track.albumImageUrl;
                             
-                            if (bgNext && bgCurrent) {
-                                bgNext.style.backgroundImage = `url('${track.albumImageUrl}')`;
-                                bgNext.style.opacity = '0.15';
-                                bgCurrent.style.opacity = '0';
-                                activeBgBuffer = nextBuffer;
+                            if (currentBgUrl !== track.albumImageUrl) {
+                                currentBgUrl = track.albumImageUrl;
+                                const nextBuffer = activeBgBuffer === 1 ? 2 : 1;
+                                const bgNext = document.getElementById(`spotify-bg-${nextBuffer}`);
+                                const bgCurrent = document.getElementById(`spotify-bg-${activeBgBuffer}`);
+                                
+                                if (bgNext && bgCurrent) {
+                                    bgNext.style.backgroundImage = `url('${track.albumImageUrl}')`;
+                                    bgNext.style.opacity = '0.15';
+                                    bgCurrent.style.opacity = '0';
+                                    activeBgBuffer = nextBuffer;
+                                }
                             }
+                            
+                            extractPaletteFromUrl(track.albumImageUrl).then(colors => {
+                                if (!colors) return;
+                                if (colors.isGrayscale) {
+                                    isGrayscale = true;
+                                    document.documentElement.style.setProperty('--dynamic-accent', '#94a3b8');
+                                    document.documentElement.style.setProperty('--dynamic-accent-2', '#cbd5e1');
+                                } else {
+                                    isGrayscale = false;
+                                    targetHue1 = colors.c1;
+                                    targetHue2 = colors.c2;
+                                    document.documentElement.style.setProperty('--dynamic-accent', `hsl(${colors.c1}, 70%, 55%)`);
+                                    document.documentElement.style.setProperty('--dynamic-accent-2', `hsl(${colors.c2}, 70%, 55%)`);
+                                }
+                            });
                         }
                         
-                        extractPaletteFromUrl(track.albumImageUrl).then(colors => {
-                            if (!colors) return;
-                            if (colors.isGrayscale) {
-                                isGrayscale = true;
-                                document.documentElement.style.setProperty('--dynamic-accent', '#94a3b8');
-                                document.documentElement.style.setProperty('--dynamic-accent-2', '#cbd5e1');
-                            } else {
-                                isGrayscale = false;
-                                targetHue1 = colors.c1;
-                                targetHue2 = colors.c2;
-                                document.documentElement.style.setProperty('--dynamic-accent', `hsl(${colors.c1}, 70%, 55%)`);
-                                document.documentElement.style.setProperty('--dynamic-accent-2', `hsl(${colors.c2}, 70%, 55%)`);
-                            }
-                        });
-                    }
-                    
-                    title.innerText = track.title;
-                    artist.innerText = track.artist;
-                    card.href = track.songUrl || 'https://open.spotify.com';
-                    
-                    if (track.isPlaying) {
-                        statusText.innerText = 'Now Playing';
-                        eqIcon.style.display = 'flex';
-                        setTimeout(() => { eqIcon.style.opacity = '1'; }, 10);
-                        isMusicActive = true;
+                        title.innerText = track.title;
+                        artist.innerText = track.artist;
+                        card.href = track.songUrl || 'https://open.spotify.com';
                         
-                        if (track.progressMs !== undefined && track.durationMs) {
-                            syncProgressMs = track.progressMs;
-                            syncDurationMs = track.durationMs;
-                            lastSyncTimestamp = performance.now();
+                        if (track.isPlaying) {
+                            statusText.innerText = 'Now Playing';
+                            eqIcon.style.display = 'flex';
+                            setTimeout(() => { eqIcon.style.opacity = '1'; }, 10);
+                            isMusicActive = true;
+                            
+                            if (track.progressMs !== undefined && track.durationMs) {
+                                syncProgressMs = track.progressMs;
+                                syncDurationMs = track.durationMs;
+                                lastSyncTimestamp = performance.now();
+                            }
+                        } else {
+                            statusText.innerText = 'Ostatnio słuchane';
+                            eqIcon.style.opacity = '0';
+                            setTimeout(() => { eqIcon.style.display = 'none'; }, 300);
+                            progressBar.style.width = '0%';
+                            syncDurationMs = 0;
+                            isMusicActive = false;
                         }
                     } else {
-                        statusText.innerText = 'Ostatnio słuchane';
+                        title.innerText = 'Brak aktywności';
+                        artist.innerText = 'Nic obecnie nie leci';
+                        card.href = 'https://open.spotify.com';
+                        statusText.innerText = 'Spotify';
                         eqIcon.style.opacity = '0';
                         setTimeout(() => { eqIcon.style.display = 'none'; }, 300);
                         progressBar.style.width = '0%';
                         syncDurationMs = 0;
+                        lastTrackId = null;
+                        currentBpm = 120;
+                        targetBpm = 120;
+                        targetEnergy = 0.65;
+                        document.documentElement.style.setProperty('--bpm-speed-mult', '1');
                         isMusicActive = false;
+                        
+                        const bg1 = document.getElementById('spotify-bg-1');
+                        const bg2 = document.getElementById('spotify-bg-2');
+                        if (bg1) bg1.style.opacity = '0';
+                        if (bg2) bg2.style.opacity = '0';
+                        currentBgUrl = '';
                     }
-                } else {
-                    title.innerText = 'Brak aktywności';
-                    artist.innerText = 'Nic obecnie nie leci';
-                    card.href = 'https://open.spotify.com';
-                    statusText.innerText = 'Spotify';
-                    eqIcon.style.opacity = '0';
-                    setTimeout(() => { eqIcon.style.display = 'none'; }, 300);
-                    progressBar.style.width = '0%';
-                    syncDurationMs = 0;
-                    lastTrackId = null;
-                    currentBpm = 120;
-                    targetBpm = 120;
-                    targetEnergy = 0.65;
-                    document.documentElement.style.setProperty('--bpm-speed-mult', '1');
-                    isMusicActive = false;
-                    
-                    const bg1 = document.getElementById('spotify-bg-1');
-                    const bg2 = document.getElementById('spotify-bg-2');
-                    if (bg1) bg1.style.opacity = '0';
-                    if (bg2) bg2.style.opacity = '0';
-                    currentBgUrl = '';
+                } finally {
+                    isUpdatingSpotify = false;
                 }
             }
             

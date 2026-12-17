@@ -27,7 +27,7 @@ function normalizeBpm(val) {
   return Math.round(n * 10) / 10;
 }
 
-async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 1800) {
+async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 1200) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -77,6 +77,7 @@ async function resolveTrackRhythm(track, authHeaders, context) {
       }
     }
 
+    const startMs = Date.now();
     const isrc = track?.external_ids?.isrc || '';
     const title = track?.name || '';
     const primaryArtist = track?.artists?.[0]?.name || '';
@@ -103,14 +104,20 @@ async function resolveTrackRhythm(track, authHeaders, context) {
       }
     }
 
-    // Tier 2: ReccoBeats Public API (accepts Spotify IDs & ISRCs without auth)
+    // Tier 2 + Tier 3a in parallel: ReccoBeats Public API & Deezer ISRC lookup
     if (!result) {
       const idsParam = isrc ? `${trackId},${isrc}` : trackId;
-      const rbRes = await fetchJsonWithTimeout(
+      const reccoPromise = fetchJsonWithTimeout(
         `${RECCOBEATS_FEATURES_ENDPOINT}?ids=${encodeURIComponent(idsParam)}`,
         { headers: { Accept: 'application/json' } }
       );
-      const content = Array.isArray(rbRes.data?.content) ? rbRes.data.content : [];
+      const deezerIsrcPromise = isrc
+        ? fetchJsonWithTimeout(`${DEEZER_ISRC_ENDPOINT}${encodeURIComponent(isrc)}`)
+        : Promise.resolve(null);
+
+      const [rbRes, dzIsrcRes] = await Promise.all([reccoPromise, deezerIsrcPromise]);
+
+      const content = Array.isArray(rbRes?.data?.content) ? rbRes.data.content : [];
       for (const item of content) {
         const tempo = normalizeBpm(item?.tempo);
         if (tempo) {
@@ -123,14 +130,8 @@ async function resolveTrackRhythm(track, authHeaders, context) {
           break;
         }
       }
-    }
 
-    // Tier 3: Deezer Public API (ISRC lookup, then artist/title search fallback)
-    if (!result && isrc) {
-      const dzIsrcRes = await fetchJsonWithTimeout(
-        `${DEEZER_ISRC_ENDPOINT}${encodeURIComponent(isrc)}`
-      );
-      if (dzIsrcRes.ok && dzIsrcRes.data && !dzIsrcRes.data.error) {
+      if (!result && dzIsrcRes && dzIsrcRes.ok && dzIsrcRes.data && !dzIsrcRes.data.error) {
         const tempo = normalizeBpm(dzIsrcRes.data.bpm);
         if (tempo) {
           const energy = typeof dzIsrcRes.data.gain === 'number' && Number.isFinite(dzIsrcRes.data.gain)
@@ -146,7 +147,8 @@ async function resolveTrackRhythm(track, authHeaders, context) {
       }
     }
 
-    if (!result && title && primaryArtist) {
+    // Tier 3b: Deezer artist/title search fallback if fast budget remains
+    if (!result && title && primaryArtist && (Date.now() - startMs) < 900) {
       const q = `artist:"${primaryArtist}" track:"${title}"`;
       const dzSearchRes = await fetchJsonWithTimeout(
         `${DEEZER_SEARCH_ENDPOINT}?q=${encodeURIComponent(q)}&limit=1`
