@@ -1,4 +1,4 @@
-<!-- version: 4.6 (Drawn "Skawicki" Wordmark Reveal, 3s Strobe Fade & Fast BPM Sync) -->
+<!-- version: 4.7 (Unified Equalizer-Style Handwritten "Skawicki" Logo & Decorations) -->
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -824,7 +824,7 @@
                 const ekgPtsX = new Float32Array(SAMPLE_COUNT);
                 const ekgPtsY = new Float32Array(SAMPLE_COUNT);
 
-                const MAX_SPARKS = 28;
+                const MAX_SPARKS = 42;
                 const sparks = Array.from({ length: MAX_SPARKS }, () => ({
                     active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 0.6, size: 1.5, hueType: 1
                 }));
@@ -844,31 +844,6 @@
 
                 function easeOutCubic(t) {
                     return 1 - Math.pow(1 - t, 3);
-                }
-
-                function lineSegment(p0, p1) {
-                    return [
-                        p0,
-                        [lerp(p0[0], p1[0], 1 / 3), lerp(p0[1], p1[1], 1 / 3)],
-                        [lerp(p0[0], p1[0], 2 / 3), lerp(p0[1], p1[1], 2 / 3)],
-                        p1
-                    ];
-                }
-
-                function buildEllipseArcSegments(cx, cy, rx, ry, startAngle, endAngle, pieces) {
-                    const segs = [];
-                    const step = (endAngle - startAngle) / pieces;
-                    const alpha = (4 / 3) * Math.tan(step / 4);
-                    for (let i = 0; i < pieces; i++) {
-                        const t0 = startAngle + i * step;
-                        const t1 = startAngle + (i + 1) * step;
-                        const p0 = [cx + rx * Math.cos(t0), cy + ry * Math.sin(t0)];
-                        const p3 = [cx + rx * Math.cos(t1), cy + ry * Math.sin(t1)];
-                        const p1 = [p0[0] - alpha * rx * Math.sin(t0), p0[1] + alpha * ry * Math.cos(t0)];
-                        const p2 = [p3[0] + alpha * rx * Math.sin(t1), p3[1] - alpha * ry * Math.cos(t1)];
-                        segs.push([p0, p1, p2, p3]);
-                    }
-                    return segs;
                 }
 
                 function sampleStrokeLut(segments, sampleCount) {
@@ -920,50 +895,130 @@
                 }
 
                 const S_ORIGIN_X = 0.32;
-                const WORD_TOTAL_WIDTH = 4.55;
-                const K_STROKES = [
-                    { segs: [lineSegment([0.04, -0.50], [0.04, 0.50])], count: 28 },
-                    { segs: [lineSegment([0.45, -0.12], [0.05, 0.23])], count: 20 },
-                    { segs: [lineSegment([0.19, 0.11], [0.47, 0.50])], count: 20 }
-                ];
-                const I_STROKES = [
-                    { segs: [lineSegment([0.07, -0.12], [0.07, 0.50])], count: 22 }
-                ];
+                const KAWICKI_START_X = 0.74;
+                const KAWICKI_BASELINE_Y = 0.46;
+                const WORD_SCALE = 0.40;
+                const WORD_TOTAL_WIDTH = 2.62;
+                const DECOR_TOTAL_WIDTH = 2.86;
+
                 const KAWICKI_GLYPHS = [
-                    { xOffset: 0.79, strokes: K_STROKES },
+                    // k (1)
                     {
-                        xOffset: 1.37,
+                        xOffset: 0.00,
                         strokes: [
-                            { segs: buildEllipseArcSegments(0.26, 0.19, 0.24, 0.31, 0, -Math.PI * 2, 4), count: 52 },
-                            { segs: [lineSegment([0.50, -0.12], [0.50, 0.50])], count: 22 }
-                        ]
-                    },
-                    {
-                        xOffset: 2.04,
-                        strokes: [
+                            { segs: [[[0.22, -1.00], [0.18, -0.72], [0.10, -0.34], [0.06, 0.00]]], count: 32 },
+                            { segs: [[[0.58, -0.65], [0.46, -0.51], [0.27, -0.37], [0.12, -0.30]]], count: 24 },
                             {
                                 segs: [
-                                    lineSegment([0.02, -0.12], [0.21, 0.50]),
-                                    lineSegment([0.21, 0.50], [0.39, -0.06]),
-                                    lineSegment([0.39, -0.06], [0.57, 0.50]),
-                                    lineSegment([0.57, 0.50], [0.76, -0.12])
+                                    [[0.22, -0.36], [0.34, -0.25], [0.43, -0.06], [0.53, -0.01]],
+                                    [[0.53, -0.01], [0.59, 0.01], [0.64, -0.04], [0.69, -0.12]]
                                 ],
-                                count: 64
+                                count: 30
                             }
                         ]
                     },
-                    { xOffset: 2.94, strokes: I_STROKES, dot: { x: 0.07, y: -0.34 } },
+                    // a
                     {
-                        xOffset: 3.20,
+                        xOffset: 0.72,
                         strokes: [
-                            { segs: buildEllipseArcSegments(0.27, 0.19, 0.25, 0.31, -42 * Math.PI / 180, -318 * Math.PI / 180, 4), count: 48 }
+                            {
+                                segs: [
+                                    [[0.56, -0.54], [0.50, -0.67], [0.35, -0.70], [0.21, -0.64]],
+                                    [[0.21, -0.64], [0.05, -0.55], [-0.01, -0.30], [0.07, -0.11]],
+                                    [[0.07, -0.11], [0.15, 0.03], [0.36, 0.02], [0.49, -0.15]],
+                                    [[0.49, -0.15], [0.56, -0.24], [0.58, -0.40], [0.57, -0.52]]
+                                ],
+                                count: 52
+                            },
+                            {
+                                segs: [
+                                    [[0.61, -0.66], [0.58, -0.46], [0.52, -0.18], [0.54, -0.03]],
+                                    [[0.54, -0.03], [0.56, 0.03], [0.64, -0.02], [0.72, -0.13]]
+                                ],
+                                count: 30
+                            }
                         ]
                     },
-                    { xOffset: 3.83, strokes: K_STROKES },
-                    { xOffset: 4.41, strokes: I_STROKES, dot: { x: 0.07, y: -0.34 } }
+                    // w
+                    {
+                        xOffset: 1.50,
+                        strokes: [
+                            {
+                                segs: [
+                                    [[0.12, -0.66], [0.05, -0.36], [0.04, -0.02], [0.16, 0.00]],
+                                    [[0.16, 0.00], [0.29, 0.02], [0.40, -0.22], [0.50, -0.56]]
+                                ],
+                                count: 42
+                            },
+                            {
+                                segs: [
+                                    [[0.50, -0.56], [0.44, -0.30], [0.44, -0.02], [0.56, 0.00]],
+                                    [[0.56, 0.00], [0.70, 0.02], [0.82, -0.22], [0.92, -0.62]]
+                                ],
+                                count: 42
+                            }
+                        ]
+                    },
+                    // i (1)
+                    {
+                        xOffset: 2.54,
+                        strokes: [
+                            {
+                                segs: [
+                                    [[0.16, -0.66], [0.13, -0.44], [0.06, -0.14], [0.08, -0.02]],
+                                    [[0.08, -0.02], [0.10, 0.03], [0.18, -0.01], [0.27, -0.12]]
+                                ],
+                                count: 28
+                            }
+                        ],
+                        dot: { x: 0.21, y: -0.90 }
+                    },
+                    // c
+                    {
+                        xOffset: 2.88,
+                        strokes: [
+                            {
+                                segs: [
+                                    [[0.54, -0.54], [0.48, -0.68], [0.30, -0.71], [0.16, -0.60]],
+                                    [[0.16, -0.60], [0.01, -0.47], [-0.01, -0.18], [0.10, -0.05]],
+                                    [[0.10, -0.05], [0.21, 0.06], [0.42, 0.01], [0.56, -0.14]]
+                                ],
+                                count: 44
+                            }
+                        ]
+                    },
+                    // k (2)
+                    {
+                        xOffset: 3.54,
+                        strokes: [
+                            { segs: [[[0.23, -1.01], [0.18, -0.71], [0.10, -0.33], [0.06, 0.00]]], count: 32 },
+                            { segs: [[[0.57, -0.64], [0.45, -0.50], [0.27, -0.37], [0.12, -0.30]]], count: 24 },
+                            {
+                                segs: [
+                                    [[0.22, -0.36], [0.34, -0.24], [0.43, -0.06], [0.53, -0.01]],
+                                    [[0.53, -0.01], [0.59, 0.01], [0.64, -0.04], [0.68, -0.11]]
+                                ],
+                                count: 30
+                            }
+                        ]
+                    },
+                    // i (2)
+                    {
+                        xOffset: 4.28,
+                        strokes: [
+                            {
+                                segs: [
+                                    [[0.16, -0.66], [0.13, -0.44], [0.06, -0.14], [0.09, -0.02]],
+                                    [[0.09, -0.02], [0.12, 0.04], [0.24, -0.02], [0.38, -0.18]]
+                                ],
+                                count: 30
+                            }
+                        ],
+                        dot: { x: 0.21, y: -0.90 }
+                    }
                 ];
 
-                const KAWICKI_LUTS = KAWICKI_GLYPHS.map((glyph) => {
+                const rawWordLuts = KAWICKI_GLYPHS.map((glyph) => {
                     const sampled = glyph.strokes.map((st) => sampleStrokeLut(st.segs, st.count));
                     const totalLen = sampled.reduce((acc, s) => acc + s.len, 0) || 1;
                     let accLen = 0;
@@ -971,10 +1026,95 @@
                         const sStart = accLen / totalLen;
                         accLen += s.len;
                         const sEnd = accLen / totalLen;
-                        return { pts: s.pts, sStart, sEnd };
+                        return { pts: s.pts, len: s.len, sStart, sEnd };
                     });
-                    return { xOffset: glyph.xOffset, strokes, dot: glyph.dot || null };
+                    return { xOffset: glyph.xOffset, totalLen, strokes, dot: glyph.dot || null };
                 });
+                const wordTotalLen = rawWordLuts.reduce((acc, g) => acc + g.totalLen, 0) || 1;
+                let wordAccLen = 0;
+                const KAWICKI_LUTS = rawWordLuts.map((glyph) => {
+                    const strokes = glyph.strokes.map((st) => {
+                        for (let i = 0; i < st.pts.length; i++) {
+                            const pt = st.pts[i];
+                            pt.globalU = (wordAccLen + pt.u * st.len) / wordTotalLen;
+                        }
+                        wordAccLen += st.len;
+                        return { pts: st.pts, sStart: st.sStart, sEnd: st.sEnd };
+                    });
+                    return { xOffset: glyph.xOffset, strokes, dot: glyph.dot };
+                });
+
+                const FLOURISH_LUT = sampleStrokeLut([
+                    [[0.18, 0.62], [0.72, 0.70], [1.28, 0.56], [1.84, 0.59]],
+                    [[1.84, 0.59], [2.22, 0.61], [2.52, 0.57], [2.74, 0.50]]
+                ], 84);
+                const ARC_LUT = sampleStrokeLut([
+                    [[0.74, -0.34], [1.32, -0.50], [2.04, -0.44], [2.62, -0.18]]
+                ], 56);
+                const LOGO_STARS = [
+                    { x: 1.72, y: -0.34, r: 0.088, phase: 0.0, delay: 0.50, hueIdx: 1 },
+                    { x: 2.38, y: -0.22, r: 0.056, phase: 1.7, delay: 0.62, hueIdx: 2 },
+                    { x: -0.10, y: -0.40, r: 0.062, phase: 3.1, delay: 0.40, hueIdx: 1 },
+                    { x: 2.76, y: 0.44, r: 0.066, phase: 4.5, delay: 0.72, hueIdx: 2 },
+                    { x: 0.02, y: 0.56, r: 0.048, phase: 2.4, delay: 0.56, hueIdx: 2 }
+                ];
+                const AMBIENT_MOTES = Array.from({ length: 16 }, (_, i) => {
+                    const angle = i * 2.3999632;
+                    const ring = 0.35 + 0.65 * Math.sqrt((i + 0.5) / 16);
+                    const cx = 1.32 + Math.cos(angle) * 1.34 * ring;
+                    const cy = 0.08 + Math.sin(angle) * 0.50 * ring;
+                    return {
+                        x: Math.max(-0.10, Math.min(2.74, cx)),
+                        y: Math.max(-0.46, Math.min(0.60, cy)),
+                        r: 0.011 + (i % 3) * 0.004,
+                        phase: i * 1.37,
+                        speed: 0.45 + (i % 4) * 0.14,
+                        ampX: 0.025 + (i % 3) * 0.012,
+                        ampY: 0.022 + ((i + 1) % 3) * 0.010,
+                        hueIdx: i % 2 === 0 ? 1 : 2
+                    };
+                });
+                const kwCoreX = new Float32Array(96);
+                const kwCoreY = new Float32Array(96);
+                const kwP2X = new Float32Array(96);
+                const kwP2Y = new Float32Array(96);
+                const kwP3X = new Float32Array(96);
+                const kwP3Y = new Float32Array(96);
+
+                function drawStarGlint(ctx, cx, cy, outerR, alpha, hue, isGray, rot) {
+                    if (alpha <= 0.01 || outerR <= 0.5) return;
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    if (rot) ctx.rotate(rot);
+
+                    const glowR = outerR * 2.4;
+                    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, glowR);
+                    glow.addColorStop(0, isGray
+                        ? `rgba(255, 255, 255, ${(alpha * 0.42).toFixed(3)})`
+                        : `hsla(${hue}, 92%, 74%, ${(alpha * 0.45).toFixed(3)})`);
+                    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                    ctx.fillStyle = glow;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    const innerR = outerR * 0.16;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -outerR);
+                    ctx.quadraticCurveTo(innerR, -innerR, outerR, 0);
+                    ctx.quadraticCurveTo(innerR, innerR, 0, outerR);
+                    ctx.quadraticCurveTo(-innerR, innerR, -outerR, 0);
+                    ctx.quadraticCurveTo(-innerR, -innerR, 0, -outerR);
+                    ctx.closePath();
+                    ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.96).toFixed(3)})`;
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, outerR * 0.22, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, alpha * 1.05).toFixed(3)})`;
+                    ctx.fill();
+                    ctx.restore();
+                }
 
                 let wavePhase1 = 0;
                 let wavePhase2 = 0;
@@ -1110,7 +1250,7 @@
                     const vpCx = vpWidth / 2;
                     const vpCy = vpHeight / 2;
                     const fullSSize = Math.min(vpHeight * 0.62, Math.max(150, Math.min(vpHeight * 0.42, vpWidth * 0.62, 280)));
-                    const maxLogoForWidth = (vpWidth * 0.86) / WORD_TOTAL_WIDTH;
+                    const maxLogoForWidth = (vpWidth * 0.86) / DECOR_TOTAL_WIDTH;
                     const logoSSize = Math.min(fullSSize * 0.5, maxLogoForWidth);
                     const sSize = lerp(fullSSize, logoSSize, logoEase);
 
@@ -1168,10 +1308,10 @@
 
                     const accent1 = isGrayscale ? 'hsl(0, 0%, 70%)' : `hsl(${currentHue1}, 85%, 60%)`;
                     const accent2 = isGrayscale ? 'hsl(0, 0%, 55%)' : `hsl(${currentHue2}, 85%, 60%)`;
-                    const sGradX0 = lerp(sCenterX - sSize * 0.36, wordOriginX, wordEase);
-                    const sGradY0 = lerp(sCenterY + sSize * 0.52, wordOriginY, wordEase);
-                    const sGradX1 = lerp(sCenterX + sSize * 0.36, wordRightX, wordEase);
-                    const sGradY1 = lerp(sCenterY - sSize * 0.52, wordOriginY, wordEase);
+                    const sGradX0 = sCenterX - sSize * 0.36;
+                    const sGradY0 = sCenterY + sSize * 0.52;
+                    const sGradX1 = sCenterX + sSize * 0.36;
+                    const sGradY1 = sCenterY - sSize * 0.52;
                     const gx0 = lerp(anchorLeft, sGradX0, globalEase);
                     const gy0 = lerp(anchorCenterY, sGradY0, globalEase);
                     const gx1 = lerp(anchorLeft + anchorWidth, sGradX1, globalEase);
@@ -1383,6 +1523,12 @@
                         wCtx.strokeStyle = waveGrad;
                         wCtx.lineWidth = coreWidth;
                         wCtx.stroke();
+                        if (globalEase > 0.08) {
+                            wCtx.shadowBlur = 0;
+                            wCtx.strokeStyle = `rgba(255, 255, 255, ${((0.52 + 0.22 * beatKick) * globalEase * coreFade).toFixed(3)})`;
+                            wCtx.lineWidth = coreWidth * 0.34;
+                            wCtx.stroke();
+                        }
                         wCtx.restore();
 
                         // Subtelne iskry energii w trakcie przejścia i na mocnych uderzeniach bitu
@@ -1481,6 +1627,12 @@
                         wCtx.strokeStyle = flatGrad;
                         wCtx.lineWidth = ekgWidth;
                         wCtx.stroke();
+                        if (globalEase > 0.08) {
+                            wCtx.shadowBlur = 0;
+                            wCtx.strokeStyle = `rgba(255, 255, 255, ${(0.48 * globalEase * flatlineWeight).toFixed(3)})`;
+                            wCtx.lineWidth = ekgWidth * 0.32;
+                            wCtx.stroke();
+                        }
 
                         if (isPulsing && activePeakIdx !== null && activePeakWx > 0 && activePeakWx < anchorWidth) {
                             const fadeZone = anchorWidth * 0.18;
@@ -1498,30 +1650,133 @@
                         wCtx.restore();
                     }
 
-                    // Rysowanie napisu "kawicki" po prawej stronie logotypu "S" w spójnym stylu neonowych wstęg
+                    // Napis "kawicki" oraz spójne dekoracje w tym samym stylu żywych neonowych wstęg co litera "S"
                     if (sWordRaw > 0.005) {
                         const activeLogoW = Math.max(2.6, Math.min(4.6, logoSSize * 0.032));
                         const idleLogoW = Math.max(2.3, Math.min(3.8, logoSSize * 0.028));
-                        const wordCoreW = lerp(idleLogoW, activeLogoW, currentAmp) * 0.92;
-                        const wordScale = 1 + (0.022 * beatKick + 0.008 * beatPulse) * energyMult * currentAmp;
+                        const wordCoreW = Math.max(1.8, lerp(idleLogoW, activeLogoW, currentAmp) * 0.60);
+                        const wordUnit = sSize * WORD_SCALE;
+                        const kwStartX = wordOriginX + KAWICKI_START_X * sSize;
+                        const kwBaseY = wordOriginY + KAWICKI_BASELINE_Y * sSize;
+                        const kwMidX = (kwStartX + wordRightX) * 0.5;
+                        const kwCenterY = kwBaseY - 0.34 * wordUnit;
+                        const kwW = Math.max(1, wordRightX - kwStartX);
+                        const kwScale = 1 + (0.042 * beatKick + 0.016 * beatPulse) * energyMult * currentAmp;
                         const wordActivityMult = lerp(0.88, 1.0, Math.min(1, currentAmp * 2.5));
 
-                        const wordGrad = wCtx.createLinearGradient(wordOriginX, wordOriginY, wordRightX, wordOriginY);
-                        const wordMidStop = clamp01(0.5 + Math.sin(beatPhase * Math.PI * 0.5) * 0.14);
-                        wordGrad.addColorStop(0, accent1);
-                        wordGrad.addColorStop(wordMidStop, '#ffffff');
-                        wordGrad.addColorStop(1, accent2);
+                        const kwGrad = wCtx.createLinearGradient(
+                            kwMidX - kwW * 0.22, kwBaseY + 0.04 * sSize,
+                            kwMidX + kwW * 0.22, kwBaseY - 0.44 * sSize
+                        );
+                        const kwMidStop = clamp01(0.5 + Math.sin(beatPhase * Math.PI * 0.5) * 0.14);
+                        kwGrad.addColorStop(0, accent1);
+                        kwGrad.addColorStop(kwMidStop, '#ffffff');
+                        kwGrad.addColorStop(1, accent2);
 
+                        // 1. Subtelny gwiezdny pył unoszący się w aurze wokół "Skawicki"
+                        if (sWordRaw > 0.25) {
+                            const moteVis = easeOutCubic(clamp01((sWordRaw - 0.25) / 0.55));
+                            for (let m = 0; m < AMBIENT_MOTES.length; m++) {
+                                const mote = AMBIENT_MOTES[m];
+                                const mt = ekgTime * mote.speed + mote.phase;
+                                const mx = wordOriginX + (mote.x + Math.cos(mt) * mote.ampX) * sSize;
+                                const my = wordOriginY + (mote.y + Math.sin(mt * 1.17) * mote.ampY) * sSize;
+                                const mr = Math.max(0.85, mote.r * sSize);
+                                const mAlpha = (0.22 + 0.28 * (0.5 + 0.5 * Math.sin(mt * 2.1)) + 0.25 * beatKick * currentAmp) * moteVis * anchorOpacity;
+                                const mHue = mote.hueIdx === 1 ? currentHue1 : currentHue2;
+
+                                wCtx.save();
+                                wCtx.beginPath();
+                                wCtx.arc(mx, my, mr * 2.6, 0, Math.PI * 2);
+                                wCtx.fillStyle = isGrayscale
+                                    ? `rgba(220, 225, 235, ${(mAlpha * 0.30).toFixed(3)})`
+                                    : `hsla(${mHue}, 90%, 70%, ${(mAlpha * 0.34).toFixed(3)})`;
+                                wCtx.fill();
+
+                                wCtx.beginPath();
+                                wCtx.arc(mx, my, mr, 0, Math.PI * 2);
+                                wCtx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.92, mAlpha).toFixed(3)})`;
+                                wCtx.fill();
+                                wCtx.restore();
+                            }
+                        }
+
+                        // 2. Górny świetlisty łuk orbitalny równoważący kompozycję nad "kawicki"
+                        if (sWordRaw > 0.42) {
+                            const arcRaw = clamp01((sWordRaw - 0.42) / 0.50);
+                            const arcProg = easeOutCubic(arcRaw);
+                            const aPts = ARC_LUT.pts;
+                            const aExactEnd = arcProg * (aPts.length - 1);
+                            const aLastIdx = Math.floor(aExactEnd);
+                            const aSub = aExactEnd - aLastIdx;
+                            let aCount = 0;
+
+                            for (let j = 0; j <= aLastIdx; j++) {
+                                const pt = aPts[j];
+                                const aWave = Math.sin(pt.u * Math.PI * 3.0 - wavePhase2) * 1.8 * currentAmp * sizeRatio * Math.sin(pt.u * Math.PI);
+                                kwCoreX[aCount] = wordOriginX + pt.x * sSize + pt.nx * aWave;
+                                kwCoreY[aCount] = wordOriginY + pt.y * sSize + pt.ny * aWave;
+                                aCount++;
+                            }
+                            if (aLastIdx < aPts.length - 1 && aSub > 0.001) {
+                                const p0 = aPts[aLastIdx];
+                                const p1 = aPts[aLastIdx + 1];
+                                const tu = lerp(p0.u, p1.u, aSub);
+                                const aWaveT = Math.sin(tu * Math.PI * 3.0 - wavePhase2) * 1.8 * currentAmp * sizeRatio * Math.sin(tu * Math.PI);
+                                kwCoreX[aCount] = wordOriginX + lerp(p0.x, p1.x, aSub) * sSize + lerp(p0.nx, p1.nx, aSub) * aWaveT;
+                                kwCoreY[aCount] = wordOriginY + lerp(p0.y, p1.y, aSub) * sSize + lerp(p0.ny, p1.ny, aSub) * aWaveT;
+                                aCount++;
+                            }
+
+                            if (aCount > 1) {
+                                const aGradX0 = wordOriginX + aPts[0].x * sSize;
+                                const aGradY0 = wordOriginY + aPts[0].y * sSize;
+                                const aGradX1 = wordOriginX + aPts[aPts.length - 1].x * sSize;
+                                const aGradY1 = wordOriginY + aPts[aPts.length - 1].y * sSize;
+                                const arcGrad = wCtx.createLinearGradient(aGradX0, aGradY0, aGradX1, aGradY1);
+                                arcGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                                arcGrad.addColorStop(0.22, isGrayscale ? 'rgba(210, 215, 225, 0.36)' : `hsla(${currentHue1}, 85%, 68%, 0.36)`);
+                                arcGrad.addColorStop(0.50, 'rgba(255, 255, 255, 0.42)');
+                                arcGrad.addColorStop(0.78, isGrayscale ? 'rgba(190, 195, 205, 0.34)' : `hsla(${currentHue2}, 85%, 68%, 0.36)`);
+                                arcGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+                                wCtx.save();
+                                wCtx.globalAlpha = anchorOpacity * arcProg;
+                                wCtx.lineCap = 'round';
+                                wCtx.lineJoin = 'round';
+                                wCtx.beginPath();
+                                for (let j = 0; j < aCount; j++) {
+                                    if (j === 0) wCtx.moveTo(kwCoreX[j], kwCoreY[j]);
+                                    else wCtx.lineTo(kwCoreX[j], kwCoreY[j]);
+                                }
+                                wCtx.strokeStyle = isGrayscale
+                                    ? 'rgba(220, 225, 235, 0.12)'
+                                    : `hsla(${currentHue1}, 90%, 66%, 0.12)`;
+                                wCtx.lineWidth = Math.max(2.6, wordCoreW * 1.4);
+                                wCtx.stroke();
+
+                                wCtx.strokeStyle = arcGrad;
+                                wCtx.lineWidth = Math.max(0.9, wordCoreW * 0.42);
+                                wCtx.stroke();
+                                wCtx.restore();
+                            }
+                        }
+
+                        // 3. Odręczne, żywo grające w rytm muzyki "kawicki" w identycznej materii co "S"
                         for (let gIdx = 0; gIdx < KAWICKI_LUTS.length; gIdx++) {
                             const g = KAWICKI_LUTS[gIdx];
-                            const gStart = gIdx * 0.10;
+                            const gStart = gIdx * 0.09;
                             const gDur = 0.38;
                             const gRaw = clamp01((sWordRaw - gStart) / gDur);
                             const gProg = easeOutCubic(gRaw);
                             if (gProg <= 0.002) continue;
 
                             const gAlpha = Math.min(1, gRaw * 4.5) * wordActivityMult;
-                            const slideX = (1 - gProg) * -8 * sizeRatio;
+                            const slideX = (1 - gProg) * -7 * sizeRatio;
+                            const letterWave = Math.sin(beatPhase * Math.PI * 2 - gIdx * 0.62);
+                            const letterKick = Math.pow(Math.max(0, 1 - ((beatPhase - gIdx * 0.055 + 10) % 1) * 2.8), 2.2) * currentAmp;
+                            const letterDy = (-letterKick * 3.8 - letterWave * 1.4) * sizeRatio * energyMult * currentAmp;
+                            const letterScale = kwScale * (1 + 0.028 * letterKick * energyMult);
 
                             for (let sIdx = 0; sIdx < g.strokes.length; sIdx++) {
                                 const st = g.strokes[sIdx];
@@ -1532,104 +1787,141 @@
                                 const exactEnd = drawFrac * (pts.length - 1);
                                 const lastIdx = Math.floor(exactEnd);
                                 const subFrac = exactEnd - lastIdx;
+                                let nPts = 0;
+                                let tipPt = pts[lastIdx];
 
-                                const tipPt = lastIdx < pts.length - 1
-                                    ? {
-                                        x: lerp(pts[lastIdx].x, pts[lastIdx + 1].x, subFrac),
-                                        y: lerp(pts[lastIdx].y, pts[lastIdx + 1].y, subFrac),
-                                        nx: lerp(pts[lastIdx].nx, pts[lastIdx + 1].nx, subFrac),
-                                        ny: lerp(pts[lastIdx].ny, pts[lastIdx + 1].ny, subFrac),
-                                        u: lerp(pts[lastIdx].u, pts[lastIdx + 1].u, subFrac)
-                                    }
-                                    : pts[pts.length - 1];
+                                for (let j = 0; j <= lastIdx; j++) {
+                                    const pt = pts[j];
+                                    const gu = pt.globalU;
+                                    const endEnv = Math.pow(Math.sin(pt.u * Math.PI), 0.35);
+                                    const d3 = (Math.sin(gu * Math.PI * 16.0 - wavePhase3 * 1.55) * 6.8 + Math.sin(gu * Math.PI * 25.0 + wavePhase3 * 0.85) * 2.7) * (0.65 + 1.15 * beatKick + 0.35 * beatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
+                                    const d2 = (Math.sin(gu * Math.PI * 13.0 + wavePhase2 * 1.65) * 5.2 + Math.cos(gu * Math.PI * 21.0 - wavePhase2 * 1.1) * 2.3) * (0.68 + 1.05 * beatKick + 0.30 * beatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
+                                    const d1 = (Math.sin(gu * Math.PI * 10.0 - wavePhase1 * 1.35) * 1.9 + Math.cos(gu * Math.PI * 17.0 + wavePhase1 * 0.95) * 0.85) * (0.72 + 0.85 * beatKick + 0.30 * beatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
 
-                                const tipWaveDisp = Math.sin(tipPt.u * Math.PI * 3.2 - wavePhase1 * 1.2 + gIdx) * 1.15 * (0.65 + 0.75 * beatKick) * sizeRatio * energyMult * currentAmp * Math.sin(tipPt.u * Math.PI);
-                                const tipX = vpCx + (wordOriginX + (g.xOffset + tipPt.x) * sSize + slideX - vpCx) * wordScale + tipPt.nx * tipWaveDisp;
-                                const tipY = wordOriginY + tipPt.y * sSize * wordScale + tipPt.ny * tipWaveDisp;
+                                    const px0 = kwMidX + (kwStartX + (g.xOffset + pt.x) * wordUnit + slideX - kwMidX) * letterScale;
+                                    const py0 = kwCenterY + (kwBaseY + pt.y * wordUnit + letterDy - kwCenterY) * letterScale;
+                                    kwCoreX[nPts] = px0 + pt.nx * d1;
+                                    kwCoreY[nPts] = py0 + pt.ny * d1;
+                                    kwP2X[nPts] = px0 + pt.nx * d2;
+                                    kwP2Y[nPts] = py0 + pt.ny * d2;
+                                    kwP3X[nPts] = px0 + pt.nx * d3;
+                                    kwP3Y[nPts] = py0 + pt.ny * d3;
+                                    nPts++;
+                                }
 
-                                // Subtelna żywa wstęga akcentu 2 na literze
-                                if (currentAmp > 0.02) {
+                                if (lastIdx < pts.length - 1 && subFrac > 0.001) {
+                                    const a = pts[lastIdx];
+                                    const b = pts[lastIdx + 1];
+                                    tipPt = {
+                                        x: lerp(a.x, b.x, subFrac),
+                                        y: lerp(a.y, b.y, subFrac),
+                                        nx: lerp(a.nx, b.nx, subFrac),
+                                        ny: lerp(a.ny, b.ny, subFrac),
+                                        u: lerp(a.u, b.u, subFrac),
+                                        globalU: lerp(a.globalU, b.globalU, subFrac)
+                                    };
+                                    const gu = tipPt.globalU;
+                                    const endEnv = Math.pow(Math.sin(tipPt.u * Math.PI), 0.35);
+                                    const d3 = (Math.sin(gu * Math.PI * 16.0 - wavePhase3 * 1.55) * 6.8 + Math.sin(gu * Math.PI * 25.0 + wavePhase3 * 0.85) * 2.7) * (0.65 + 1.15 * beatKick + 0.35 * beatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
+                                    const d2 = (Math.sin(gu * Math.PI * 13.0 + wavePhase2 * 1.65) * 5.2 + Math.cos(gu * Math.PI * 21.0 - wavePhase2 * 1.1) * 2.3) * (0.68 + 1.05 * beatKick + 0.30 * beatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
+                                    const d1 = (Math.sin(gu * Math.PI * 10.0 - wavePhase1 * 1.35) * 1.9 + Math.cos(gu * Math.PI * 17.0 + wavePhase1 * 0.95) * 0.85) * (0.72 + 0.85 * beatKick + 0.30 * beatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
+
+                                    const px0 = kwMidX + (kwStartX + (g.xOffset + tipPt.x) * wordUnit + slideX - kwMidX) * letterScale;
+                                    const py0 = kwCenterY + (kwBaseY + tipPt.y * wordUnit + letterDy - kwCenterY) * letterScale;
+                                    kwCoreX[nPts] = px0 + tipPt.nx * d1;
+                                    kwCoreY[nPts] = py0 + tipPt.ny * d1;
+                                    kwP2X[nPts] = px0 + tipPt.nx * d2;
+                                    kwP2Y[nPts] = py0 + tipPt.ny * d2;
+                                    kwP3X[nPts] = px0 + tipPt.nx * d3;
+                                    kwP3Y[nPts] = py0 + tipPt.ny * d3;
+                                    nPts++;
+                                }
+
+                                if (nPts < 2) continue;
+                                const tipX = kwCoreX[nPts - 1];
+                                const tipY = kwCoreY[nPts - 1];
+
+                                // Warstwa 1: Pasmo 3 (zewnętrzna żywo wijąca się wstęga akcentu 1)
+                                if (currentAmp > 0.01) {
                                     wCtx.save();
-                                    wCtx.globalAlpha = anchorOpacity * gAlpha * 0.42 * currentAmp;
+                                    wCtx.globalAlpha = anchorOpacity * gAlpha;
                                     wCtx.lineCap = 'round';
                                     wCtx.lineJoin = 'round';
+                                    if (!isMobileCanvas) {
+                                        wCtx.shadowColor = accent1;
+                                        wCtx.shadowBlur = 12;
+                                    }
                                     wCtx.beginPath();
-                                    for (let j = 0; j <= lastIdx; j++) {
-                                        const pt = pts[j];
-                                        const auraDisp = Math.sin(pt.u * Math.PI * 4.2 + wavePhase2 * 1.45 + gIdx * 1.3) * 3.4 * (0.6 + 0.85 * beatKick) * sizeRatio * energyMult * currentAmp * (Math.sin(pt.u * Math.PI) ** 0.6);
-                                        const px = vpCx + (wordOriginX + (g.xOffset + pt.x) * sSize + slideX - vpCx) * wordScale + pt.nx * auraDisp;
-                                        const py = wordOriginY + pt.y * sSize * wordScale + pt.ny * auraDisp;
-                                        if (j === 0) wCtx.moveTo(px, py);
-                                        else wCtx.lineTo(px, py);
+                                    for (let j = 0; j < nPts; j++) {
+                                        if (j === 0) wCtx.moveTo(kwP3X[j], kwP3Y[j]);
+                                        else wCtx.lineTo(kwP3X[j], kwP3Y[j]);
                                     }
-                                    if (lastIdx < pts.length - 1 && subFrac > 0.001) {
-                                        const tipAura = Math.sin(tipPt.u * Math.PI * 4.2 + wavePhase2 * 1.45 + gIdx * 1.3) * 3.4 * (0.6 + 0.85 * beatKick) * sizeRatio * energyMult * currentAmp * (Math.sin(tipPt.u * Math.PI) ** 0.6);
-                                        wCtx.lineTo(
-                                            vpCx + (wordOriginX + (g.xOffset + tipPt.x) * sSize + slideX - vpCx) * wordScale + tipPt.nx * tipAura,
-                                            wordOriginY + tipPt.y * sSize * wordScale + tipPt.ny * tipAura
-                                        );
+                                    wCtx.strokeStyle = isGrayscale
+                                        ? `rgba(200, 200, 200, ${(0.35 * currentAmp).toFixed(3)})`
+                                        : `hsla(${currentHue1}, 90%, 75%, ${(0.35 * currentAmp).toFixed(3)})`;
+                                    wCtx.lineWidth = Math.max(0.95, wordCoreW * 0.42);
+                                    wCtx.stroke();
+                                    wCtx.restore();
+
+                                    // Warstwa 2: Pasmo 2 (wstęga akcentu 2)
+                                    wCtx.save();
+                                    wCtx.globalAlpha = anchorOpacity * gAlpha;
+                                    wCtx.lineCap = 'round';
+                                    wCtx.lineJoin = 'round';
+                                    if (!isMobileCanvas) {
+                                        wCtx.shadowColor = accent2;
+                                        wCtx.shadowBlur = 15;
                                     }
-                                    wCtx.strokeStyle = accent2;
-                                    wCtx.lineWidth = wordCoreW * 0.52;
+                                    wCtx.beginPath();
+                                    for (let j = 0; j < nPts; j++) {
+                                        if (j === 0) wCtx.moveTo(kwP2X[j], kwP2Y[j]);
+                                        else wCtx.lineTo(kwP2X[j], kwP2Y[j]);
+                                    }
+                                    wCtx.strokeStyle = isGrayscale
+                                        ? `rgba(255, 255, 255, ${(0.40 * currentAmp).toFixed(3)})`
+                                        : `hsla(${currentHue2}, 85%, 65%, ${(0.65 * currentAmp).toFixed(3)})`;
+                                    wCtx.lineWidth = Math.max(1.25, wordCoreW * 0.56);
                                     wCtx.stroke();
                                     wCtx.restore();
                                 }
 
-                                // Podświetlenie pod spodem (neon glow również na mobile)
+                                // Warstwa 3: Szeroka poświata neonowa pod literą
                                 wCtx.save();
                                 wCtx.globalAlpha = anchorOpacity * gAlpha;
                                 wCtx.lineCap = 'round';
                                 wCtx.lineJoin = 'round';
                                 wCtx.beginPath();
-                                for (let j = 0; j <= lastIdx; j++) {
-                                    const pt = pts[j];
-                                    const d1 = Math.sin(pt.u * Math.PI * 3.2 - wavePhase1 * 1.2 + gIdx) * 1.15 * (0.65 + 0.75 * beatKick) * sizeRatio * energyMult * currentAmp * Math.sin(pt.u * Math.PI);
-                                    const px = vpCx + (wordOriginX + (g.xOffset + pt.x) * sSize + slideX - vpCx) * wordScale + pt.nx * d1;
-                                    const py = wordOriginY + pt.y * sSize * wordScale + pt.ny * d1;
-                                    if (j === 0) wCtx.moveTo(px, py);
-                                    else wCtx.lineTo(px, py);
+                                for (let j = 0; j < nPts; j++) {
+                                    if (j === 0) wCtx.moveTo(kwCoreX[j], kwCoreY[j]);
+                                    else wCtx.lineTo(kwCoreX[j], kwCoreY[j]);
                                 }
-                                if (lastIdx < pts.length - 1 && subFrac > 0.001) {
-                                    wCtx.lineTo(tipX, tipY);
-                                }
-                                const wGlowAlpha = 0.16 + 0.12 * beatKick;
+                                const wGlowAlpha = 0.18 + 0.14 * beatKick;
                                 wCtx.strokeStyle = isGrayscale
                                     ? `rgba(220, 225, 235, ${wGlowAlpha.toFixed(3)})`
                                     : `hsla(${currentHue1}, 90%, 62%, ${wGlowAlpha.toFixed(3)})`;
-                                wCtx.lineWidth = wordCoreW * 2.9;
+                                wCtx.lineWidth = wordCoreW * 3.1;
                                 wCtx.stroke();
-                                wCtx.restore();
 
-                                // Główny rysowany kontur litery
-                                wCtx.save();
-                                wCtx.globalAlpha = anchorOpacity * gAlpha;
-                                wCtx.lineCap = 'round';
-                                wCtx.lineJoin = 'round';
+                                // Warstwa 4: Pasmo 1 (główny rdzeń w jednolitym gradiencie)
                                 if (!isMobileCanvas) {
                                     wCtx.shadowColor = accent1;
-                                    wCtx.shadowBlur = 16 + 6 * beatKick;
+                                    wCtx.shadowBlur = 18 + 8 * beatKick;
                                 }
-                                wCtx.beginPath();
-                                for (let j = 0; j <= lastIdx; j++) {
-                                    const pt = pts[j];
-                                    const d1 = Math.sin(pt.u * Math.PI * 3.2 - wavePhase1 * 1.2 + gIdx) * 1.15 * (0.65 + 0.75 * beatKick) * sizeRatio * energyMult * currentAmp * Math.sin(pt.u * Math.PI);
-                                    const px = vpCx + (wordOriginX + (g.xOffset + pt.x) * sSize + slideX - vpCx) * wordScale + pt.nx * d1;
-                                    const py = wordOriginY + pt.y * sSize * wordScale + pt.ny * d1;
-                                    if (j === 0) wCtx.moveTo(px, py);
-                                    else wCtx.lineTo(px, py);
-                                }
-                                if (lastIdx < pts.length - 1 && subFrac > 0.001) {
-                                    wCtx.lineTo(tipX, tipY);
-                                }
-                                wCtx.strokeStyle = wordGrad;
+                                wCtx.strokeStyle = kwGrad;
                                 wCtx.lineWidth = wordCoreW;
                                 wCtx.stroke();
 
-                                // Świetlista iskra pióra rysującego literę
+                                // Warstwa 5: Wewnętrzny biały rdzeń plazmowy
+                                wCtx.shadowBlur = 0;
+                                wCtx.strokeStyle = `rgba(255, 255, 255, ${(0.54 + 0.22 * beatKick).toFixed(3)})`;
+                                wCtx.lineWidth = wordCoreW * 0.34;
+                                wCtx.stroke();
+
+                                // Świetlista iskra pióra rysującego + okazjonalne iskry bitu na literach
                                 if (drawFrac > 0.03 && drawFrac < 0.97) {
                                     const tipGlow = Math.sin(drawFrac * Math.PI) * 0.95;
                                     wCtx.beginPath();
-                                    wCtx.arc(tipX, tipY, wordCoreW * 0.85, 0, Math.PI * 2);
+                                    wCtx.arc(tipX, tipY, wordCoreW * 0.92, 0, Math.PI * 2);
                                     wCtx.fillStyle = `rgba(255, 255, 255, ${tipGlow.toFixed(3)})`;
                                     wCtx.shadowColor = '#ffffff';
                                     wCtx.shadowBlur = isMobileCanvas ? 0 : 14;
@@ -1638,38 +1930,175 @@
                                     if (Math.random() < 0.28) {
                                         spawnSpark(tipX, tipY, tipPt.nx, tipPt.ny, 0.75);
                                     }
+                                } else if (sWordRaw >= 0.98 && beatKick > 0.70 && Math.random() < 0.025) {
+                                    const spIdx = Math.floor(Math.random() * nPts);
+                                    const spPt = pts[Math.min(spIdx, pts.length - 1)];
+                                    spawnSpark(kwCoreX[spIdx], kwCoreY[spIdx], spPt.nx, spPt.ny, 0.65);
                                 }
                                 wCtx.restore();
                             }
 
                             if (g.dot) {
-                                const dotRaw = clamp01((gProg - 0.68) / 0.32);
+                                const dotRaw = clamp01((gProg - 0.65) / 0.35);
                                 if (dotRaw > 0.01) {
                                     const dotEase = easeOutCubic(dotRaw);
-                                    const dotX = vpCx + (wordOriginX + (g.xOffset + g.dot.x) * sSize + slideX - vpCx) * wordScale;
-                                    const dotY = wordOriginY + g.dot.y * sSize * wordScale;
-                                    const dotR = wordCoreW * 0.64 * dotEase;
+                                    const dotX = kwMidX + (kwStartX + (g.xOffset + g.dot.x) * wordUnit + slideX - kwMidX) * letterScale;
+                                    const dotY = kwCenterY + (kwBaseY + g.dot.y * wordUnit + letterDy - kwCenterY) * letterScale;
+                                    const dotR = wordCoreW * 0.66 * dotEase * (1 + 0.22 * letterKick);
 
                                     wCtx.save();
                                     wCtx.globalAlpha = anchorOpacity * gAlpha;
                                     wCtx.beginPath();
-                                    wCtx.arc(dotX, dotY, dotR * 2.4, 0, Math.PI * 2);
+                                    wCtx.arc(dotX, dotY, dotR * 3.2, 0, Math.PI * 2);
                                     wCtx.fillStyle = isGrayscale
-                                        ? 'rgba(220, 225, 235, 0.22)'
-                                        : `hsla(${currentHue2}, 90%, 64%, 0.24)`;
+                                        ? 'rgba(220, 225, 235, 0.16)'
+                                        : `hsla(${currentHue1}, 90%, 62%, 0.18)`;
+                                    wCtx.fill();
+
+                                    wCtx.beginPath();
+                                    wCtx.arc(dotX, dotY, dotR * 1.8, 0, Math.PI * 2);
+                                    wCtx.fillStyle = isGrayscale
+                                        ? 'rgba(240, 240, 245, 0.28)'
+                                        : `hsla(${currentHue2}, 90%, 66%, 0.32)`;
                                     wCtx.fill();
 
                                     wCtx.beginPath();
                                     wCtx.arc(dotX, dotY, dotR, 0, Math.PI * 2);
-                                    wCtx.fillStyle = wordGrad;
+                                    wCtx.fillStyle = kwGrad;
                                     if (!isMobileCanvas) {
                                         wCtx.shadowColor = accent2;
                                         wCtx.shadowBlur = 14;
                                     }
                                     wCtx.fill();
+
+                                    wCtx.shadowBlur = 0;
+                                    wCtx.beginPath();
+                                    wCtx.arc(dotX, dotY, dotR * 0.45, 0, Math.PI * 2);
+                                    wCtx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                                    wCtx.fill();
                                     wCtx.restore();
                                 }
                             }
+                        }
+
+                        // 4. Muzyczne kaligraficzne podkreślenie (podpisowy zawijas pod "Skawicki")
+                        if (sWordRaw > 0.28) {
+                            const flRaw = clamp01((sWordRaw - 0.28) / 0.64);
+                            const flProg = easeOutCubic(flRaw);
+                            const fPts = FLOURISH_LUT.pts;
+                            const fExactEnd = flProg * (fPts.length - 1);
+                            const fLastIdx = Math.floor(fExactEnd);
+                            const fSub = fExactEnd - fLastIdx;
+                            let fCount = 0;
+
+                            for (let j = 0; j <= fLastIdx; j++) {
+                                const pt = fPts[j];
+                                const fEnv = Math.sin(pt.u * Math.PI);
+                                const fw1 = Math.sin(pt.u * Math.PI * 6.0 - wavePhase1 * 1.45) * (2.4 + 4.2 * beatKick) * sizeRatio * energyMult * currentAmp * fEnv;
+                                const fw2 = Math.cos(pt.u * Math.PI * 8.0 + wavePhase2 * 1.55) * (3.2 + 4.6 * beatKick) * sizeRatio * energyMult * currentAmp * fEnv;
+                                kwCoreX[fCount] = wordOriginX + pt.x * sSize + pt.nx * fw1;
+                                kwCoreY[fCount] = wordOriginY + pt.y * sSize + pt.ny * fw1;
+                                kwP2X[fCount] = wordOriginX + pt.x * sSize + pt.nx * fw2;
+                                kwP2Y[fCount] = wordOriginY + pt.y * sSize + pt.ny * fw2;
+                                fCount++;
+                            }
+                            if (fLastIdx < fPts.length - 1 && fSub > 0.001) {
+                                const p0 = fPts[fLastIdx];
+                                const p1 = fPts[fLastIdx + 1];
+                                const tu = lerp(p0.u, p1.u, fSub);
+                                const tnx = lerp(p0.nx, p1.nx, fSub);
+                                const tny = lerp(p0.ny, p1.ny, fSub);
+                                const fEnv = Math.sin(tu * Math.PI);
+                                const fw1 = Math.sin(tu * Math.PI * 6.0 - wavePhase1 * 1.45) * (2.4 + 4.2 * beatKick) * sizeRatio * energyMult * currentAmp * fEnv;
+                                const fw2 = Math.cos(tu * Math.PI * 8.0 + wavePhase2 * 1.55) * (3.2 + 4.6 * beatKick) * sizeRatio * energyMult * currentAmp * fEnv;
+                                const bx = wordOriginX + lerp(p0.x, p1.x, fSub) * sSize;
+                                const by = wordOriginY + lerp(p0.y, p1.y, fSub) * sSize;
+                                kwCoreX[fCount] = bx + tnx * fw1;
+                                kwCoreY[fCount] = by + tny * fw1;
+                                kwP2X[fCount] = bx + tnx * fw2;
+                                kwP2Y[fCount] = by + tny * fw2;
+                                fCount++;
+                            }
+
+                            if (fCount > 1) {
+                                const fGradX0 = wordOriginX + fPts[0].x * sSize;
+                                const fGradY0 = wordOriginY + fPts[0].y * sSize;
+                                const fGradX1 = wordOriginX + fPts[fPts.length - 1].x * sSize;
+                                const fGradY1 = wordOriginY + fPts[fPts.length - 1].y * sSize;
+                                const flGrad = wCtx.createLinearGradient(fGradX0, fGradY0, fGradX1, fGradY1);
+                                flGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                                flGrad.addColorStop(0.16, isGrayscale ? 'rgba(200, 200, 200, 0.78)' : `hsla(${currentHue1}, 88%, 66%, 0.85)`);
+                                flGrad.addColorStop(0.52, 'rgba(255, 255, 255, 0.94)');
+                                flGrad.addColorStop(0.84, isGrayscale ? 'rgba(180, 180, 180, 0.78)' : `hsla(${currentHue2}, 88%, 66%, 0.85)`);
+                                flGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+                                wCtx.save();
+                                wCtx.globalAlpha = anchorOpacity * wordActivityMult;
+                                wCtx.lineCap = 'round';
+                                wCtx.lineJoin = 'round';
+
+                                if (currentAmp > 0.01) {
+                                    wCtx.beginPath();
+                                    for (let j = 0; j < fCount; j++) {
+                                        if (j === 0) wCtx.moveTo(kwP2X[j], kwP2Y[j]);
+                                        else wCtx.lineTo(kwP2X[j], kwP2Y[j]);
+                                    }
+                                    wCtx.strokeStyle = isGrayscale
+                                        ? `rgba(255, 255, 255, ${(0.35 * currentAmp).toFixed(3)})`
+                                        : `hsla(${currentHue2}, 88%, 68%, ${(0.42 * currentAmp).toFixed(3)})`;
+                                    wCtx.lineWidth = Math.max(0.9, wordCoreW * 0.45);
+                                    wCtx.stroke();
+                                }
+
+                                wCtx.beginPath();
+                                for (let j = 0; j < fCount; j++) {
+                                    if (j === 0) wCtx.moveTo(kwCoreX[j], kwCoreY[j]);
+                                    else wCtx.lineTo(kwCoreX[j], kwCoreY[j]);
+                                }
+                                wCtx.strokeStyle = isGrayscale
+                                    ? 'rgba(220, 225, 235, 0.16)'
+                                    : `hsla(${currentHue1}, 90%, 62%, 0.16)`;
+                                wCtx.lineWidth = wordCoreW * 2.4;
+                                wCtx.stroke();
+
+                                if (!isMobileCanvas) {
+                                    wCtx.shadowColor = accent1;
+                                    wCtx.shadowBlur = 12 + 5 * beatKick;
+                                }
+                                wCtx.strokeStyle = flGrad;
+                                wCtx.lineWidth = Math.max(1.3, wordCoreW * 0.64);
+                                wCtx.stroke();
+
+                                wCtx.shadowBlur = 0;
+                                wCtx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+                                wCtx.lineWidth = Math.max(0.5, wordCoreW * 0.22);
+                                wCtx.stroke();
+
+                                if (flProg > 0.03 && flProg < 0.97) {
+                                    const flTipGlow = Math.sin(flProg * Math.PI) * 0.9;
+                                    wCtx.beginPath();
+                                    wCtx.arc(kwCoreX[fCount - 1], kwCoreY[fCount - 1], wordCoreW * 0.72, 0, Math.PI * 2);
+                                    wCtx.fillStyle = `rgba(255, 255, 255, ${flTipGlow.toFixed(3)})`;
+                                    wCtx.fill();
+                                }
+                                wCtx.restore();
+                            }
+                        }
+
+                        // 5. Pięć ostrych 4-ramiennych błysków gwiezdnych (✦) pulsujących w rytm bitu
+                        for (let s = 0; s < LOGO_STARS.length; s++) {
+                            const st = LOGO_STARS[s];
+                            const stRaw = clamp01((sWordRaw - st.delay) / 0.28);
+                            if (stRaw <= 0.01) continue;
+                            const stEase = easeOutCubic(stRaw);
+                            const pulse = (0.78 + 0.22 * Math.sin(ekgTime * 2.6 + st.phase) + 0.35 * beatKick * currentAmp);
+                            const sx = wordOriginX + st.x * sSize;
+                            const sy = wordOriginY + st.y * sSize;
+                            const sr = st.r * sSize * stEase * (0.9 + 0.16 * beatKick);
+                            const sAlpha = clamp01(stEase * Math.min(1.0, pulse)) * anchorOpacity;
+                            const sHue = st.hueIdx === 1 ? currentHue1 : currentHue2;
+                            const sRot = Math.sin(ekgTime * 0.7 + st.phase) * 0.14;
+                            drawStarGlint(wCtx, sx, sy, sr, sAlpha, sHue, isGrayscale, sRot);
                         }
                     }
 
