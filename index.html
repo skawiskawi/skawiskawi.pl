@@ -1,4 +1,4 @@
-<!-- version: 4.7 (Unified Equalizer-Style Handwritten "Skawicki" Logo & Decorations) -->
+<!-- version: 4.8 (3x Slower Settled "Skawicki" Logo Vibration) -->
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -1119,9 +1119,13 @@
                 let wavePhase1 = 0;
                 let wavePhase2 = 0;
                 let wavePhase3 = 0;
+                let logoWavePhase1 = 0;
+                let logoWavePhase2 = 0;
+                let logoWavePhase3 = 0;
                 let currentAmp = 0;
                 let ekgTime = 0;
                 let beatPhase = 0;
+                let logoBeatPhase = 0;
                 let lastFrameTime = performance.now();
 
                 function getEkgSpike(norm) {
@@ -1184,6 +1188,7 @@
 
                     if (pendingBeatSeedMs !== null) {
                         beatPhase = (pendingBeatSeedMs / 1000) * (safeBpm / 60);
+                        logoBeatPhase = beatPhase;
                         pendingBeatSeedMs = null;
                     } else {
                         beatPhase += dt * (safeBpm / 60);
@@ -1218,6 +1223,22 @@
                         sLogoRaw = Math.max(0, sLogoRaw - morphDt / 0.65);
                         sMorphRaw = Math.max(0, sMorphRaw - (morphDt / morphDur) * 1.35);
                     }
+
+                    const logoVibRate = lerp(1, 1 / 3, easeInOutCubic(sWordRaw));
+                    if (sMorphTarget === 0 && sMorphRaw < 0.001) {
+                        logoWavePhase1 = wavePhase1;
+                        logoWavePhase2 = wavePhase2;
+                        logoWavePhase3 = wavePhase3;
+                        logoBeatPhase = beatPhase;
+                    } else {
+                        logoWavePhase1 += 0.045 * bpmFactor * fpsScale * logoVibRate;
+                        logoWavePhase2 += 0.032 * bpmFactor * fpsScale * logoVibRate;
+                        logoWavePhase3 += 0.058 * bpmFactor * fpsScale * logoVibRate;
+                        logoBeatPhase += dt * (safeBpm / 60) * logoVibRate;
+                    }
+                    const logoBeatFrac = logoBeatPhase % 1;
+                    const logoBeatKick = Math.pow(Math.max(0, 1 - logoBeatFrac * 2.5), 2.4) * currentAmp;
+                    const logoBeatPulse = (0.5 - 0.5 * Math.cos(logoBeatPhase * Math.PI * 2)) * currentAmp;
 
                     wCtx.clearRect(0, 0, vpWidth, vpHeight);
 
@@ -1265,8 +1286,8 @@
                     const wordRightX = wordOriginX + WORD_TOTAL_WIDTH * sSize;
 
                     const energyMult = 0.78 + currentEnergy * 0.45;
-                    const sScale = 1 + (0.052 * beatKick + 0.018 * beatPulse) * globalEase * energyMult;
-                    const sTilt = Math.sin(beatPhase * Math.PI) * 0.032 * currentAmp * globalEase * (1 - 0.65 * wordEase);
+                    const sScale = 1 + (0.052 * logoBeatKick + 0.018 * logoBeatPulse) * globalEase * energyMult;
+                    const sTilt = Math.sin(logoBeatPhase * Math.PI) * 0.032 * currentAmp * globalEase * (1 - 0.65 * wordEase);
                     const cosTilt = Math.cos(sTilt);
                     const sinTilt = Math.sin(sTilt);
                     const stagger = 0.26;
@@ -1405,7 +1426,7 @@
                             const wx = -waveBufferPadding / 2 + u * (anchorWidth + waveBufferPadding);
                             const waveEnv3 = Math.sin(u * Math.PI) ** 1.3;
                             const waveDisp3 = (Math.sin(wx * 0.032 + wavePhase3) * 8 + Math.cos(wx * 0.015 - wavePhase3 * 0.7) * 5) * waveEnv3 * currentAmp;
-                            const sDisp3 = (Math.sin(u * Math.PI * 5.8 - wavePhase3 * 1.55) * 12.2 + Math.sin(u * Math.PI * 9.2 + wavePhase3 * 0.85) * 4.8) * (0.65 + 1.15 * beatKick + 0.35 * beatPulse) * (Math.sin(u * Math.PI) ** 0.65) * sizeRatio * energyMult * currentAmp;
+                            const sDisp3 = (Math.sin(u * Math.PI * 5.8 - logoWavePhase3 * 1.55) * 12.2 + Math.sin(u * Math.PI * 9.2 + logoWavePhase3 * 0.85) * 4.8) * (0.65 + 1.15 * logoBeatKick + 0.35 * logoBeatPulse) * (Math.sin(u * Math.PI) ** 0.65) * sizeRatio * energyMult * currentAmp;
                             const disp3 = lerp(waveDisp3, sDisp3, p) + 14 * Math.sin(p * Math.PI);
                             const px = spineX[i] + normXArr[i] * disp3;
                             const py = spineY[i] + normYArr[i] * disp3;
@@ -1437,7 +1458,7 @@
                             const wx = -waveBufferPadding / 2 + u * (anchorWidth + waveBufferPadding);
                             const waveEnv2 = Math.sin(u * Math.PI) ** 1.2;
                             const waveDisp2 = (Math.sin(wx * 0.020 - wavePhase2 + 1.2) * 12 + Math.cos(wx * 0.035 + wavePhase2 * 0.6) * 6) * waveEnv2 * currentAmp;
-                            const sDisp2 = (Math.sin(u * Math.PI * 4.8 + wavePhase2 * 1.65) * 9.2 + Math.cos(u * Math.PI * 7.8 - wavePhase2 * 1.1) * 4.2) * (0.68 + 1.05 * beatKick + 0.30 * beatPulse) * (Math.sin(u * Math.PI) ** 0.65) * sizeRatio * energyMult * currentAmp;
+                            const sDisp2 = (Math.sin(u * Math.PI * 4.8 + logoWavePhase2 * 1.65) * 9.2 + Math.cos(u * Math.PI * 7.8 - logoWavePhase2 * 1.1) * 4.2) * (0.68 + 1.05 * logoBeatKick + 0.30 * logoBeatPulse) * (Math.sin(u * Math.PI) ** 0.65) * sizeRatio * energyMult * currentAmp;
                             const disp2 = lerp(waveDisp2, sDisp2, p) - 14 * Math.sin(p * Math.PI);
                             const px = spineX[i] + normXArr[i] * disp2;
                             const py = spineY[i] + normYArr[i] * disp2;
@@ -1461,7 +1482,7 @@
                             const wx = -waveBufferPadding / 2 + u * (anchorWidth + waveBufferPadding);
                             const waveEnv1 = Math.sin(u * Math.PI) ** 1.1;
                             const waveDisp1 = (Math.sin(wx * 0.024 + wavePhase1) * Math.cos(wx * 0.012 + wavePhase1 * 0.6) * 16 + Math.sin(wx * 0.048 - wavePhase1 * 1.1) * 3) * waveEnv1 * currentAmp;
-                            const sDisp1 = (Math.sin(u * Math.PI * 3.6 - wavePhase1 * 1.35) * 4.8 + Math.cos(u * Math.PI * 6.2 + wavePhase1 * 0.95) * 2.1) * (0.72 + 0.85 * beatKick + 0.30 * beatPulse) * (Math.sin(u * Math.PI) ** 0.45) * sizeRatio * energyMult * currentAmp;
+                            const sDisp1 = (Math.sin(u * Math.PI * 3.6 - logoWavePhase1 * 1.35) * 4.8 + Math.cos(u * Math.PI * 6.2 + logoWavePhase1 * 0.95) * 2.1) * (0.72 + 0.85 * logoBeatKick + 0.30 * logoBeatPulse) * (Math.sin(u * Math.PI) ** 0.45) * sizeRatio * energyMult * currentAmp;
                             const disp1 = lerp(waveDisp1, sDisp1, p);
                             corePtsX[i] = spineX[i] + normXArr[i] * disp1;
                             corePtsY[i] = spineY[i] + normYArr[i] * disp1;
@@ -1481,7 +1502,7 @@
                                 if (i === 0) wCtx.moveTo(corePtsX[i], corePtsY[i]);
                                 else wCtx.lineTo(corePtsX[i], corePtsY[i]);
                             }
-                            const glowAlpha = (0.18 + 0.14 * beatKick) * globalEase * coreFade;
+                            const glowAlpha = (0.18 + 0.14 * logoBeatKick) * globalEase * coreFade;
                             wCtx.strokeStyle = isGrayscale
                                 ? `rgba(220, 225, 235, ${glowAlpha.toFixed(3)})`
                                 : `hsla(${currentHue1}, 90%, 62%, ${glowAlpha.toFixed(3)})`;
@@ -1495,12 +1516,12 @@
                         wCtx.lineJoin = 'round';
                         if (!isMobileCanvas) {
                             wCtx.shadowColor = accent1;
-                            wCtx.shadowBlur = lerp(16, 24 + 8 * beatKick, globalEase);
+                            wCtx.shadowBlur = lerp(16, 24 + 8 * logoBeatKick, globalEase);
                         }
 
                         const coreAlpha = coreFade;
                         const waveGrad = wCtx.createLinearGradient(gx0, gy0, gx1, gy1);
-                        const midStop = 0.5 + Math.sin(beatPhase * Math.PI * 0.5) * 0.14 * globalEase;
+                        const midStop = 0.5 + Math.sin(logoBeatPhase * Math.PI * 0.5) * 0.14 * globalEase;
                         waveGrad.addColorStop(0, isGrayscale
                             ? `hsla(0, 0%, 70%, ${(tipAlpha * coreAlpha).toFixed(3)})`
                             : `hsla(${currentHue1}, 85%, 60%, ${(tipAlpha * coreAlpha).toFixed(3)})`);
@@ -1525,7 +1546,7 @@
                         wCtx.stroke();
                         if (globalEase > 0.08) {
                             wCtx.shadowBlur = 0;
-                            wCtx.strokeStyle = `rgba(255, 255, 255, ${((0.52 + 0.22 * beatKick) * globalEase * coreFade).toFixed(3)})`;
+                            wCtx.strokeStyle = `rgba(255, 255, 255, ${((0.52 + 0.22 * logoBeatKick) * globalEase * coreFade).toFixed(3)})`;
                             wCtx.lineWidth = coreWidth * 0.34;
                             wCtx.stroke();
                         }
@@ -1534,7 +1555,7 @@
                         // Subtelne iskry energii w trakcie przejścia i na mocnych uderzeniach bitu
                         sparkSpawnCooldown -= dt;
                         const isMidMorph = sMorphRaw > 0.08 && sMorphRaw < 0.92;
-                        const isBeatBurst = sMorphRaw >= 0.85 && beatKick > 0.65;
+                        const isBeatBurst = sMorphRaw >= 0.85 && logoBeatKick > 0.65;
                         if (sparkSpawnCooldown <= 0 && (isMidMorph || isBeatBurst)) {
                             const idx = Math.floor(Math.random() * SAMPLE_COUNT);
                             spawnSpark(corePtsX[idx], corePtsY[idx], normXArr[idx], normYArr[idx], isMidMorph ? 1.0 : 0.7);
@@ -1661,14 +1682,14 @@
                         const kwMidX = (kwStartX + wordRightX) * 0.5;
                         const kwCenterY = kwBaseY - 0.34 * wordUnit;
                         const kwW = Math.max(1, wordRightX - kwStartX);
-                        const kwScale = 1 + (0.042 * beatKick + 0.016 * beatPulse) * energyMult * currentAmp;
+                        const kwScale = 1 + (0.042 * logoBeatKick + 0.016 * logoBeatPulse) * energyMult * currentAmp;
                         const wordActivityMult = lerp(0.88, 1.0, Math.min(1, currentAmp * 2.5));
 
                         const kwGrad = wCtx.createLinearGradient(
                             kwMidX - kwW * 0.22, kwBaseY + 0.04 * sSize,
                             kwMidX + kwW * 0.22, kwBaseY - 0.44 * sSize
                         );
-                        const kwMidStop = clamp01(0.5 + Math.sin(beatPhase * Math.PI * 0.5) * 0.14);
+                        const kwMidStop = clamp01(0.5 + Math.sin(logoBeatPhase * Math.PI * 0.5) * 0.14);
                         kwGrad.addColorStop(0, accent1);
                         kwGrad.addColorStop(kwMidStop, '#ffffff');
                         kwGrad.addColorStop(1, accent2);
@@ -1682,7 +1703,7 @@
                                 const mx = wordOriginX + (mote.x + Math.cos(mt) * mote.ampX) * sSize;
                                 const my = wordOriginY + (mote.y + Math.sin(mt * 1.17) * mote.ampY) * sSize;
                                 const mr = Math.max(0.85, mote.r * sSize);
-                                const mAlpha = (0.22 + 0.28 * (0.5 + 0.5 * Math.sin(mt * 2.1)) + 0.25 * beatKick * currentAmp) * moteVis * anchorOpacity;
+                                const mAlpha = (0.22 + 0.28 * (0.5 + 0.5 * Math.sin(mt * 2.1)) + 0.25 * logoBeatKick * currentAmp) * moteVis * anchorOpacity;
                                 const mHue = mote.hueIdx === 1 ? currentHue1 : currentHue2;
 
                                 wCtx.save();
@@ -1713,7 +1734,7 @@
 
                             for (let j = 0; j <= aLastIdx; j++) {
                                 const pt = aPts[j];
-                                const aWave = Math.sin(pt.u * Math.PI * 3.0 - wavePhase2) * 1.8 * currentAmp * sizeRatio * Math.sin(pt.u * Math.PI);
+                                const aWave = Math.sin(pt.u * Math.PI * 3.0 - logoWavePhase2) * 1.8 * currentAmp * sizeRatio * Math.sin(pt.u * Math.PI);
                                 kwCoreX[aCount] = wordOriginX + pt.x * sSize + pt.nx * aWave;
                                 kwCoreY[aCount] = wordOriginY + pt.y * sSize + pt.ny * aWave;
                                 aCount++;
@@ -1722,7 +1743,7 @@
                                 const p0 = aPts[aLastIdx];
                                 const p1 = aPts[aLastIdx + 1];
                                 const tu = lerp(p0.u, p1.u, aSub);
-                                const aWaveT = Math.sin(tu * Math.PI * 3.0 - wavePhase2) * 1.8 * currentAmp * sizeRatio * Math.sin(tu * Math.PI);
+                                const aWaveT = Math.sin(tu * Math.PI * 3.0 - logoWavePhase2) * 1.8 * currentAmp * sizeRatio * Math.sin(tu * Math.PI);
                                 kwCoreX[aCount] = wordOriginX + lerp(p0.x, p1.x, aSub) * sSize + lerp(p0.nx, p1.nx, aSub) * aWaveT;
                                 kwCoreY[aCount] = wordOriginY + lerp(p0.y, p1.y, aSub) * sSize + lerp(p0.ny, p1.ny, aSub) * aWaveT;
                                 aCount++;
@@ -1773,8 +1794,8 @@
 
                             const gAlpha = Math.min(1, gRaw * 4.5) * wordActivityMult;
                             const slideX = (1 - gProg) * -7 * sizeRatio;
-                            const letterWave = Math.sin(beatPhase * Math.PI * 2 - gIdx * 0.62);
-                            const letterKick = Math.pow(Math.max(0, 1 - ((beatPhase - gIdx * 0.055 + 10) % 1) * 2.8), 2.2) * currentAmp;
+                            const letterWave = Math.sin(logoBeatPhase * Math.PI * 2 - gIdx * 0.62);
+                            const letterKick = Math.pow(Math.max(0, 1 - ((logoBeatPhase - gIdx * 0.055 + 10) % 1) * 2.8), 2.2) * currentAmp;
                             const letterDy = (-letterKick * 3.8 - letterWave * 1.4) * sizeRatio * energyMult * currentAmp;
                             const letterScale = kwScale * (1 + 0.028 * letterKick * energyMult);
 
@@ -1794,9 +1815,9 @@
                                     const pt = pts[j];
                                     const gu = pt.globalU;
                                     const endEnv = Math.pow(Math.sin(pt.u * Math.PI), 0.35);
-                                    const d3 = (Math.sin(gu * Math.PI * 16.0 - wavePhase3 * 1.55) * 6.8 + Math.sin(gu * Math.PI * 25.0 + wavePhase3 * 0.85) * 2.7) * (0.65 + 1.15 * beatKick + 0.35 * beatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
-                                    const d2 = (Math.sin(gu * Math.PI * 13.0 + wavePhase2 * 1.65) * 5.2 + Math.cos(gu * Math.PI * 21.0 - wavePhase2 * 1.1) * 2.3) * (0.68 + 1.05 * beatKick + 0.30 * beatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
-                                    const d1 = (Math.sin(gu * Math.PI * 10.0 - wavePhase1 * 1.35) * 1.9 + Math.cos(gu * Math.PI * 17.0 + wavePhase1 * 0.95) * 0.85) * (0.72 + 0.85 * beatKick + 0.30 * beatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
+                                    const d3 = (Math.sin(gu * Math.PI * 16.0 - logoWavePhase3 * 1.55) * 6.8 + Math.sin(gu * Math.PI * 25.0 + logoWavePhase3 * 0.85) * 2.7) * (0.65 + 1.15 * logoBeatKick + 0.35 * logoBeatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
+                                    const d2 = (Math.sin(gu * Math.PI * 13.0 + logoWavePhase2 * 1.65) * 5.2 + Math.cos(gu * Math.PI * 21.0 - logoWavePhase2 * 1.1) * 2.3) * (0.68 + 1.05 * logoBeatKick + 0.30 * logoBeatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
+                                    const d1 = (Math.sin(gu * Math.PI * 10.0 - logoWavePhase1 * 1.35) * 1.9 + Math.cos(gu * Math.PI * 17.0 + logoWavePhase1 * 0.95) * 0.85) * (0.72 + 0.85 * logoBeatKick + 0.30 * logoBeatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
 
                                     const px0 = kwMidX + (kwStartX + (g.xOffset + pt.x) * wordUnit + slideX - kwMidX) * letterScale;
                                     const py0 = kwCenterY + (kwBaseY + pt.y * wordUnit + letterDy - kwCenterY) * letterScale;
@@ -1822,9 +1843,9 @@
                                     };
                                     const gu = tipPt.globalU;
                                     const endEnv = Math.pow(Math.sin(tipPt.u * Math.PI), 0.35);
-                                    const d3 = (Math.sin(gu * Math.PI * 16.0 - wavePhase3 * 1.55) * 6.8 + Math.sin(gu * Math.PI * 25.0 + wavePhase3 * 0.85) * 2.7) * (0.65 + 1.15 * beatKick + 0.35 * beatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
-                                    const d2 = (Math.sin(gu * Math.PI * 13.0 + wavePhase2 * 1.65) * 5.2 + Math.cos(gu * Math.PI * 21.0 - wavePhase2 * 1.1) * 2.3) * (0.68 + 1.05 * beatKick + 0.30 * beatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
-                                    const d1 = (Math.sin(gu * Math.PI * 10.0 - wavePhase1 * 1.35) * 1.9 + Math.cos(gu * Math.PI * 17.0 + wavePhase1 * 0.95) * 0.85) * (0.72 + 0.85 * beatKick + 0.30 * beatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
+                                    const d3 = (Math.sin(gu * Math.PI * 16.0 - logoWavePhase3 * 1.55) * 6.8 + Math.sin(gu * Math.PI * 25.0 + logoWavePhase3 * 0.85) * 2.7) * (0.65 + 1.15 * logoBeatKick + 0.35 * logoBeatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
+                                    const d2 = (Math.sin(gu * Math.PI * 13.0 + logoWavePhase2 * 1.65) * 5.2 + Math.cos(gu * Math.PI * 21.0 - logoWavePhase2 * 1.1) * 2.3) * (0.68 + 1.05 * logoBeatKick + 0.30 * logoBeatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
+                                    const d1 = (Math.sin(gu * Math.PI * 10.0 - logoWavePhase1 * 1.35) * 1.9 + Math.cos(gu * Math.PI * 17.0 + logoWavePhase1 * 0.95) * 0.85) * (0.72 + 0.85 * logoBeatKick + 0.30 * logoBeatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
 
                                     const px0 = kwMidX + (kwStartX + (g.xOffset + tipPt.x) * wordUnit + slideX - kwMidX) * letterScale;
                                     const py0 = kwCenterY + (kwBaseY + tipPt.y * wordUnit + letterDy - kwCenterY) * letterScale;
@@ -1895,7 +1916,7 @@
                                     if (j === 0) wCtx.moveTo(kwCoreX[j], kwCoreY[j]);
                                     else wCtx.lineTo(kwCoreX[j], kwCoreY[j]);
                                 }
-                                const wGlowAlpha = 0.18 + 0.14 * beatKick;
+                                const wGlowAlpha = 0.18 + 0.14 * logoBeatKick;
                                 wCtx.strokeStyle = isGrayscale
                                     ? `rgba(220, 225, 235, ${wGlowAlpha.toFixed(3)})`
                                     : `hsla(${currentHue1}, 90%, 62%, ${wGlowAlpha.toFixed(3)})`;
@@ -1905,7 +1926,7 @@
                                 // Warstwa 4: Pasmo 1 (główny rdzeń w jednolitym gradiencie)
                                 if (!isMobileCanvas) {
                                     wCtx.shadowColor = accent1;
-                                    wCtx.shadowBlur = 18 + 8 * beatKick;
+                                    wCtx.shadowBlur = 18 + 8 * logoBeatKick;
                                 }
                                 wCtx.strokeStyle = kwGrad;
                                 wCtx.lineWidth = wordCoreW;
@@ -1913,7 +1934,7 @@
 
                                 // Warstwa 5: Wewnętrzny biały rdzeń plazmowy
                                 wCtx.shadowBlur = 0;
-                                wCtx.strokeStyle = `rgba(255, 255, 255, ${(0.54 + 0.22 * beatKick).toFixed(3)})`;
+                                wCtx.strokeStyle = `rgba(255, 255, 255, ${(0.54 + 0.22 * logoBeatKick).toFixed(3)})`;
                                 wCtx.lineWidth = wordCoreW * 0.34;
                                 wCtx.stroke();
 
@@ -1930,7 +1951,7 @@
                                     if (Math.random() < 0.28) {
                                         spawnSpark(tipX, tipY, tipPt.nx, tipPt.ny, 0.75);
                                     }
-                                } else if (sWordRaw >= 0.98 && beatKick > 0.70 && Math.random() < 0.025) {
+                                } else if (sWordRaw >= 0.98 && logoBeatKick > 0.70 && Math.random() < 0.025) {
                                     const spIdx = Math.floor(Math.random() * nPts);
                                     const spPt = pts[Math.min(spIdx, pts.length - 1)];
                                     spawnSpark(kwCoreX[spIdx], kwCoreY[spIdx], spPt.nx, spPt.ny, 0.65);
@@ -1994,8 +2015,8 @@
                             for (let j = 0; j <= fLastIdx; j++) {
                                 const pt = fPts[j];
                                 const fEnv = Math.sin(pt.u * Math.PI);
-                                const fw1 = Math.sin(pt.u * Math.PI * 6.0 - wavePhase1 * 1.45) * (2.4 + 4.2 * beatKick) * sizeRatio * energyMult * currentAmp * fEnv;
-                                const fw2 = Math.cos(pt.u * Math.PI * 8.0 + wavePhase2 * 1.55) * (3.2 + 4.6 * beatKick) * sizeRatio * energyMult * currentAmp * fEnv;
+                                const fw1 = Math.sin(pt.u * Math.PI * 6.0 - logoWavePhase1 * 1.45) * (2.4 + 4.2 * logoBeatKick) * sizeRatio * energyMult * currentAmp * fEnv;
+                                const fw2 = Math.cos(pt.u * Math.PI * 8.0 + logoWavePhase2 * 1.55) * (3.2 + 4.6 * logoBeatKick) * sizeRatio * energyMult * currentAmp * fEnv;
                                 kwCoreX[fCount] = wordOriginX + pt.x * sSize + pt.nx * fw1;
                                 kwCoreY[fCount] = wordOriginY + pt.y * sSize + pt.ny * fw1;
                                 kwP2X[fCount] = wordOriginX + pt.x * sSize + pt.nx * fw2;
@@ -2009,8 +2030,8 @@
                                 const tnx = lerp(p0.nx, p1.nx, fSub);
                                 const tny = lerp(p0.ny, p1.ny, fSub);
                                 const fEnv = Math.sin(tu * Math.PI);
-                                const fw1 = Math.sin(tu * Math.PI * 6.0 - wavePhase1 * 1.45) * (2.4 + 4.2 * beatKick) * sizeRatio * energyMult * currentAmp * fEnv;
-                                const fw2 = Math.cos(tu * Math.PI * 8.0 + wavePhase2 * 1.55) * (3.2 + 4.6 * beatKick) * sizeRatio * energyMult * currentAmp * fEnv;
+                                const fw1 = Math.sin(tu * Math.PI * 6.0 - logoWavePhase1 * 1.45) * (2.4 + 4.2 * logoBeatKick) * sizeRatio * energyMult * currentAmp * fEnv;
+                                const fw2 = Math.cos(tu * Math.PI * 8.0 + logoWavePhase2 * 1.55) * (3.2 + 4.6 * logoBeatKick) * sizeRatio * energyMult * currentAmp * fEnv;
                                 const bx = wordOriginX + lerp(p0.x, p1.x, fSub) * sSize;
                                 const by = wordOriginY + lerp(p0.y, p1.y, fSub) * sSize;
                                 kwCoreX[fCount] = bx + tnx * fw1;
@@ -2063,7 +2084,7 @@
 
                                 if (!isMobileCanvas) {
                                     wCtx.shadowColor = accent1;
-                                    wCtx.shadowBlur = 12 + 5 * beatKick;
+                                    wCtx.shadowBlur = 12 + 5 * logoBeatKick;
                                 }
                                 wCtx.strokeStyle = flGrad;
                                 wCtx.lineWidth = Math.max(1.3, wordCoreW * 0.64);
@@ -2091,10 +2112,10 @@
                             const stRaw = clamp01((sWordRaw - st.delay) / 0.28);
                             if (stRaw <= 0.01) continue;
                             const stEase = easeOutCubic(stRaw);
-                            const pulse = (0.78 + 0.22 * Math.sin(ekgTime * 2.6 + st.phase) + 0.35 * beatKick * currentAmp);
+                            const pulse = (0.78 + 0.22 * Math.sin(ekgTime * 2.6 + st.phase) + 0.35 * logoBeatKick * currentAmp);
                             const sx = wordOriginX + st.x * sSize;
                             const sy = wordOriginY + st.y * sSize;
-                            const sr = st.r * sSize * stEase * (0.9 + 0.16 * beatKick);
+                            const sr = st.r * sSize * stEase * (0.9 + 0.16 * logoBeatKick);
                             const sAlpha = clamp01(stEase * Math.min(1.0, pulse)) * anchorOpacity;
                             const sHue = st.hueIdx === 1 ? currentHue1 : currentHue2;
                             const sRot = Math.sin(ekgTime * 0.7 + st.phase) * 0.14;
