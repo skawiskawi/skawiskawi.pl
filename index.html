@@ -676,8 +676,9 @@
                         }
                         
                         wCtx.beginPath();
-                        let activePeakX = -1;
+                        let activePeakX = null;
                         let activePeakY = centerY;
+                        let maxEkgOffset = 10;
                         for (let x = drawStart; x <= drawEnd; x += 2) {
                             let ekgOffset = 0;
                             if (isPulsing) {
@@ -686,7 +687,8 @@
                                 if (Math.abs(dx) <= windowHalf) {
                                     const norm = dx / windowHalf;
                                     ekgOffset = getEkgSpike(norm) * flatlineWeight;
-                                    if (ekgOffset > 10) {
+                                    if (ekgOffset > maxEkgOffset) {
+                                        maxEkgOffset = ekgOffset;
                                         activePeakX = x;
                                         activePeakY = centerY - ekgOffset;
                                     }
@@ -708,13 +710,18 @@
                         wCtx.lineWidth = 1.8;
                         wCtx.stroke();
                         
-                        if (activePeakX > drawStart && activePeakX < drawEnd) {
-                            wCtx.beginPath();
-                            wCtx.arc(activePeakX, activePeakY, 2.5, 0, Math.PI * 2);
-                            wCtx.fillStyle = '#ffffff';
-                            wCtx.shadowColor = '#ffffff';
-                            wCtx.shadowBlur = isMobileCanvas ? 0 : 14;
-                            wCtx.fill();
+                        if (isPulsing && activePeakX !== null && activePeakX > 0 && activePeakX < cssWidth) {
+                            const fadeZone = cssWidth * 0.18;
+                            const edgeFade = Math.min(1, Math.min(activePeakX, cssWidth - activePeakX) / fadeZone);
+                            const beadAlpha = edgeFade * flatlineWeight;
+                            if (beadAlpha > 0.01) {
+                                wCtx.beginPath();
+                                wCtx.arc(activePeakX, activePeakY, 2.5, 0, Math.PI * 2);
+                                wCtx.fillStyle = `rgba(255, 255, 255, ${beadAlpha})`;
+                                wCtx.shadowColor = `rgba(255, 255, 255, ${beadAlpha})`;
+                                wCtx.shadowBlur = isMobileCanvas ? 0 : 14;
+                                wCtx.fill();
+                            }
                         }
                         wCtx.restore();
                     }
