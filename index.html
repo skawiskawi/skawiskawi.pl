@@ -1,4 +1,4 @@
-<!-- version: 4.8 (3x Slower Settled "Skawicki" Logo Vibration) -->
+<!-- version: 4.9 (Soft Cushion Spring Transport & Shrink for "Skawicki") -->
 <!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -411,6 +411,12 @@
             let sLogoRaw = 0;
             let sStrobeElapsed = 0;
             let sWordRaw = 0;
+            let logoPosY = 0;
+            let logoVelY = 0;
+            let logoPosX = 0;
+            let logoVelX = 0;
+            let logoScaleT = 0;
+            let logoScaleVel = 0;
             let lastModeToggleTime = 0;
             const hideableUiElements = Array.from(document.querySelectorAll('.ui-hide-item'));
             const tiltCards = document.querySelectorAll('.tilt-card');
@@ -425,6 +431,14 @@
                 sStrobeElapsed = 0;
                 if (active) {
                     sWordRaw = 0;
+                    if (sMorphRaw < 0.01) {
+                        logoPosY = 0;
+                        logoVelY = 0;
+                        logoPosX = 0;
+                        logoVelX = 0;
+                        logoScaleT = 0;
+                        logoScaleVel = 0;
+                    }
                 }
                 lastModeToggleTime = now;
 
@@ -846,6 +860,30 @@
                     return 1 - Math.pow(1 - t, 3);
                 }
 
+                function smootherstep(t) {
+                    const c = clamp01(t);
+                    return c * c * c * (c * (c * 6 - 15) + 10);
+                }
+
+                function easeOutSoftCushion(t) {
+                    const c = clamp01(t);
+                    const s = 0.62;
+                    const x = c - 1;
+                    return 1 + (s + 1) * x * x * x + s * x * x;
+                }
+
+                function stepSpring(pos, vel, target, omega, zeta, dtStep) {
+                    const h = dtStep * 0.5;
+                    let p = pos;
+                    let v = vel;
+                    for (let k = 0; k < 2; k++) {
+                        const a = omega * omega * (target - p) - 2 * zeta * omega * v;
+                        v += a * h;
+                        p += v * h;
+                    }
+                    return [p, v];
+                }
+
                 function sampleStrokeLut(segments, sampleCount) {
                     const raw = [];
                     const stepsPerSeg = 28;
@@ -1197,34 +1235,30 @@
                     const beatKick = Math.pow(Math.max(0, 1 - beatFrac * 2.5), 2.4) * currentAmp;
                     const beatPulse = (0.5 - 0.5 * Math.cos(beatPhase * Math.PI * 2)) * currentAmp;
 
-                    const morphDur = Math.max(0.85, Math.min(1.30, (60 / safeBpm) * 2.2));
-                    const holdDur = Math.max(0.20, Math.min(0.42, (60 / safeBpm) * 0.6));
-                    const logoDur = Math.max(0.90, Math.min(1.30, (60 / safeBpm) * 2.2));
+                    const morphDur = Math.max(0.88, Math.min(1.25, (60 / safeBpm) * 2.1));
+                    const logoDur = 1.15;
+                    const wordDur = 1.30;
 
                     if (sMorphTarget === 1) {
                         if (sMorphRaw < 1) {
-                            const rhythmMod = currentAmp > 0.05 ? (0.74 + 0.85 * beatKick + 0.22 * beatPulse) : 1.0;
+                            const rhythmMod = currentAmp > 0.05 ? (0.86 + 0.34 * beatKick + 0.14 * beatPulse) : 1.0;
                             sMorphRaw = Math.min(1, sMorphRaw + (morphDt / morphDur) * rhythmMod);
-                        } else {
-                            sHoldElapsed += morphDt;
-                            if (sHoldElapsed >= holdDur) {
-                                const logoRhythm = currentAmp > 0.05 ? (0.85 + 0.35 * beatKick) : 1.0;
-                                sLogoRaw = Math.min(1, sLogoRaw + (morphDt / logoDur) * logoRhythm);
-                                if (sLogoRaw >= 0.22) {
-                                    const wordRhythm = currentAmp > 0.05 ? (0.85 + 0.35 * beatKick) : 1.0;
-                                    sWordRaw = Math.min(1, sWordRaw + (morphDt / 1.15) * wordRhythm);
-                                }
+                        }
+                        if (sMorphRaw >= 0.84) {
+                            sLogoRaw = Math.min(1, sLogoRaw + morphDt / logoDur);
+                            if (sLogoRaw >= 0.18) {
+                                sWordRaw = Math.min(1, sWordRaw + morphDt / wordDur);
                             }
                         }
                     } else {
                         sHoldElapsed = 0;
                         sStrobeElapsed = 0;
-                        sWordRaw = Math.max(0, sWordRaw - morphDt / 0.38);
-                        sLogoRaw = Math.max(0, sLogoRaw - morphDt / 0.65);
-                        sMorphRaw = Math.max(0, sMorphRaw - (morphDt / morphDur) * 1.35);
+                        sWordRaw = Math.max(0, sWordRaw - morphDt / 0.45);
+                        sLogoRaw = Math.max(0, sLogoRaw - morphDt / 0.72);
+                        sMorphRaw = Math.max(0, sMorphRaw - (morphDt / morphDur) * 1.25);
                     }
 
-                    const logoVibRate = lerp(1, 1 / 3, easeInOutCubic(sWordRaw));
+                    const logoVibRate = lerp(1, 1 / 3, smootherstep(sWordRaw));
                     if (sMorphTarget === 0 && sMorphRaw < 0.001) {
                         logoWavePhase1 = wavePhase1;
                         logoWavePhase2 = wavePhase2;
@@ -1262,24 +1296,42 @@
                         }
                     }
 
-                    const globalEase = easeInOutCubic(sMorphRaw);
+                    const globalEase = smootherstep(sMorphRaw);
                     if (sMorphTarget === 1 && globalEase > 0.12 && currentAmp > 0.05) {
                         sStrobeElapsed += morphDt;
                     }
-                    const logoEase = easeInOutCubic(sLogoRaw);
-                    const wordEase = easeInOutCubic(sWordRaw);
+
+                    const targetY = smootherstep(sLogoRaw / 0.92);
+                    const targetScale = smootherstep((sLogoRaw - 0.04) / 0.94);
+                    const targetX = smootherstep((sLogoRaw - 0.07) / 0.93);
+
+                    const springDt = Math.min(0.033, dt);
+                    const isExiting = sMorphTarget === 0;
+                    [logoPosY, logoVelY] = stepSpring(logoPosY, logoVelY, targetY, isExiting ? 6.8 : 6.4, isExiting ? 0.86 : 0.68, springDt);
+                    [logoScaleT, logoScaleVel] = stepSpring(logoScaleT, logoScaleVel, targetScale, isExiting ? 6.4 : 5.6, isExiting ? 0.88 : 0.74, springDt);
+                    [logoPosX, logoVelX] = stepSpring(logoPosX, logoVelX, targetX, isExiting ? 6.4 : 5.4, isExiting ? 0.88 : 0.78, springDt);
+
+                    if (isExiting && sMorphRaw < 0.002 && Math.abs(logoPosY) < 0.002 && Math.abs(logoPosX) < 0.002 && Math.abs(logoScaleT) < 0.002) {
+                        logoPosY = 0; logoVelY = 0;
+                        logoPosX = 0; logoVelX = 0;
+                        logoScaleT = 0; logoScaleVel = 0;
+                    }
+
+                    const logoEase = clamp01(logoScaleT);
+                    const wordEase = smootherstep(sWordRaw);
                     const vpCx = vpWidth / 2;
                     const vpCy = vpHeight / 2;
                     const fullSSize = Math.min(vpHeight * 0.62, Math.max(150, Math.min(vpHeight * 0.42, vpWidth * 0.62, 280)));
                     const maxLogoForWidth = (vpWidth * 0.86) / DECOR_TOTAL_WIDTH;
                     const logoSSize = Math.min(fullSSize * 0.5, maxLogoForWidth);
-                    const sSize = lerp(fullSSize, logoSSize, logoEase);
+                    const sSize = lerp(fullSSize, logoSSize, logoScaleT);
 
                     const wordLeftAtLogo = vpCx - (WORD_TOTAL_WIDTH * logoSSize) / 2;
                     const sTargetLogoX = wordLeftAtLogo + S_ORIGIN_X * logoSSize;
-                    const sCenterX = lerp(vpCx, sTargetLogoX, logoEase);
+                    const arcBreathX = Math.sin(clamp01(logoPosY) * Math.PI) * logoSSize * 0.14;
+                    const sCenterX = lerp(vpCx, sTargetLogoX, logoPosX) - arcBreathX;
                     const logoTargetCy = Math.max(logoSSize * 0.68, vpHeight / 3);
-                    const sCenterY = lerp(vpCy, logoTargetCy, logoEase);
+                    const sCenterY = lerp(vpCy, logoTargetCy, logoPosY);
 
                     const wordOriginX = sCenterX - S_ORIGIN_X * sSize;
                     const wordOriginY = sCenterY;
@@ -1306,7 +1358,7 @@
                         const distFromCenter = (u - 0.5) * 2;
                         const delay = distFromCenter * distFromCenter * stagger;
                         const localRaw = clamp01((sMorphRaw - delay) / (1 - stagger));
-                        const p = easeInOutCubic(localRaw);
+                        const p = smootherstep(localRaw);
                         localP[i] = p;
 
                         const midArc = Math.sin(p * Math.PI);
@@ -1696,7 +1748,7 @@
 
                         // 1. Subtelny gwiezdny pył unoszący się w aurze wokół "Skawicki"
                         if (sWordRaw > 0.25) {
-                            const moteVis = easeOutCubic(clamp01((sWordRaw - 0.25) / 0.55));
+                            const moteVis = smootherstep((sWordRaw - 0.25) / 0.55);
                             for (let m = 0; m < AMBIENT_MOTES.length; m++) {
                                 const mote = AMBIENT_MOTES[m];
                                 const mt = ekgTime * mote.speed + mote.phase;
@@ -1725,7 +1777,7 @@
                         // 2. Górny świetlisty łuk orbitalny równoważący kompozycję nad "kawicki"
                         if (sWordRaw > 0.42) {
                             const arcRaw = clamp01((sWordRaw - 0.42) / 0.50);
-                            const arcProg = easeOutCubic(arcRaw);
+                            const arcProg = smootherstep(arcRaw);
                             const aPts = ARC_LUT.pts;
                             const aExactEnd = arcProg * (aPts.length - 1);
                             const aLastIdx = Math.floor(aExactEnd);
@@ -1786,18 +1838,21 @@
                         // 3. Odręczne, żywo grające w rytm muzyki "kawicki" w identycznej materii co "S"
                         for (let gIdx = 0; gIdx < KAWICKI_LUTS.length; gIdx++) {
                             const g = KAWICKI_LUTS[gIdx];
-                            const gStart = gIdx * 0.09;
-                            const gDur = 0.38;
+                            const gStart = gIdx * 0.085;
+                            const gDur = 0.42;
                             const gRaw = clamp01((sWordRaw - gStart) / gDur);
-                            const gProg = easeOutCubic(gRaw);
+                            const gProg = smootherstep(gRaw);
                             if (gProg <= 0.002) continue;
 
-                            const gAlpha = Math.min(1, gRaw * 4.5) * wordActivityMult;
-                            const slideX = (1 - gProg) * -7 * sizeRatio;
+                            const gCushion = easeOutSoftCushion(gRaw);
+                            const gAlpha = smootherstep(gRaw * 3.2) * wordActivityMult;
+                            const slideX = (1 - gCushion) * -10 * sizeRatio;
+                            const slideY = (1 - gCushion) * 11 * sizeRatio;
+                            const enterScale = lerp(1.14, 1.0, gCushion);
                             const letterWave = Math.sin(logoBeatPhase * Math.PI * 2 - gIdx * 0.62);
                             const letterKick = Math.pow(Math.max(0, 1 - ((logoBeatPhase - gIdx * 0.055 + 10) % 1) * 2.8), 2.2) * currentAmp;
                             const letterDy = (-letterKick * 3.8 - letterWave * 1.4) * sizeRatio * energyMult * currentAmp;
-                            const letterScale = kwScale * (1 + 0.028 * letterKick * energyMult);
+                            const letterScale = kwScale * enterScale * (1 + 0.028 * letterKick * energyMult);
 
                             for (let sIdx = 0; sIdx < g.strokes.length; sIdx++) {
                                 const st = g.strokes[sIdx];
@@ -1820,7 +1875,7 @@
                                     const d1 = (Math.sin(gu * Math.PI * 10.0 - logoWavePhase1 * 1.35) * 1.9 + Math.cos(gu * Math.PI * 17.0 + logoWavePhase1 * 0.95) * 0.85) * (0.72 + 0.85 * logoBeatKick + 0.30 * logoBeatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
 
                                     const px0 = kwMidX + (kwStartX + (g.xOffset + pt.x) * wordUnit + slideX - kwMidX) * letterScale;
-                                    const py0 = kwCenterY + (kwBaseY + pt.y * wordUnit + letterDy - kwCenterY) * letterScale;
+                                    const py0 = kwCenterY + (kwBaseY + pt.y * wordUnit + slideY + letterDy - kwCenterY) * letterScale;
                                     kwCoreX[nPts] = px0 + pt.nx * d1;
                                     kwCoreY[nPts] = py0 + pt.ny * d1;
                                     kwP2X[nPts] = px0 + pt.nx * d2;
@@ -1848,7 +1903,7 @@
                                     const d1 = (Math.sin(gu * Math.PI * 10.0 - logoWavePhase1 * 1.35) * 1.9 + Math.cos(gu * Math.PI * 17.0 + logoWavePhase1 * 0.95) * 0.85) * (0.72 + 0.85 * logoBeatKick + 0.30 * logoBeatPulse) * endEnv * sizeRatio * energyMult * currentAmp;
 
                                     const px0 = kwMidX + (kwStartX + (g.xOffset + tipPt.x) * wordUnit + slideX - kwMidX) * letterScale;
-                                    const py0 = kwCenterY + (kwBaseY + tipPt.y * wordUnit + letterDy - kwCenterY) * letterScale;
+                                    const py0 = kwCenterY + (kwBaseY + tipPt.y * wordUnit + slideY + letterDy - kwCenterY) * letterScale;
                                     kwCoreX[nPts] = px0 + tipPt.nx * d1;
                                     kwCoreY[nPts] = py0 + tipPt.ny * d1;
                                     kwP2X[nPts] = px0 + tipPt.nx * d2;
@@ -1962,9 +2017,9 @@
                             if (g.dot) {
                                 const dotRaw = clamp01((gProg - 0.65) / 0.35);
                                 if (dotRaw > 0.01) {
-                                    const dotEase = easeOutCubic(dotRaw);
+                                    const dotEase = easeOutSoftCushion(dotRaw);
                                     const dotX = kwMidX + (kwStartX + (g.xOffset + g.dot.x) * wordUnit + slideX - kwMidX) * letterScale;
-                                    const dotY = kwCenterY + (kwBaseY + g.dot.y * wordUnit + letterDy - kwCenterY) * letterScale;
+                                    const dotY = kwCenterY + (kwBaseY + g.dot.y * wordUnit + slideY + letterDy - kwCenterY) * letterScale;
                                     const dotR = wordCoreW * 0.66 * dotEase * (1 + 0.22 * letterKick);
 
                                     wCtx.save();
@@ -2005,7 +2060,7 @@
                         // 4. Muzyczne kaligraficzne podkreślenie (podpisowy zawijas pod "Skawicki")
                         if (sWordRaw > 0.28) {
                             const flRaw = clamp01((sWordRaw - 0.28) / 0.64);
-                            const flProg = easeOutCubic(flRaw);
+                            const flProg = smootherstep(flRaw);
                             const fPts = FLOURISH_LUT.pts;
                             const fExactEnd = flProg * (fPts.length - 1);
                             const fLastIdx = Math.floor(fExactEnd);
@@ -2111,12 +2166,13 @@
                             const st = LOGO_STARS[s];
                             const stRaw = clamp01((sWordRaw - st.delay) / 0.28);
                             if (stRaw <= 0.01) continue;
-                            const stEase = easeOutCubic(stRaw);
+                            const stAlphaEase = smootherstep(stRaw);
+                            const stScaleEase = easeOutSoftCushion(stRaw);
                             const pulse = (0.78 + 0.22 * Math.sin(ekgTime * 2.6 + st.phase) + 0.35 * logoBeatKick * currentAmp);
                             const sx = wordOriginX + st.x * sSize;
                             const sy = wordOriginY + st.y * sSize;
-                            const sr = st.r * sSize * stEase * (0.9 + 0.16 * logoBeatKick);
-                            const sAlpha = clamp01(stEase * Math.min(1.0, pulse)) * anchorOpacity;
+                            const sr = st.r * sSize * stScaleEase * (0.9 + 0.16 * logoBeatKick);
+                            const sAlpha = clamp01(stAlphaEase * Math.min(1.0, pulse)) * anchorOpacity;
                             const sHue = st.hueIdx === 1 ? currentHue1 : currentHue2;
                             const sRot = Math.sin(ekgTime * 0.7 + st.phase) * 0.14;
                             drawStarGlint(wCtx, sx, sy, sr, sAlpha, sHue, isGrayscale, sRot);
